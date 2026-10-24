@@ -402,6 +402,7 @@ textarea.input-field { resize: vertical; min-height: 64px; line-height: 1.5; }
 .log-card { display:flex; align-items:center; gap:10px; background:var(--s1); border:1px solid rgba(var(--acc-rgb),.2); border-radius:10px; padding:9px 10px 9px 12px; margin-top:8px; }
 .log-card .fli-main { min-width:0; }
 .log-btn { background:var(--lime); color:#000; border:none; border-radius:8px; padding:8px 12px; font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; cursor:pointer; white-space:nowrap; }
+.log-when { font-size:11px; color:var(--lime); margin-top:3px; }
 .log-btn.done { background:var(--s3); color:var(--lime); cursor:default; }
 .chat-empty { color:var(--muted); font-size:13px; text-align:center; margin:auto 0; line-height:1.7; }
 .quick-row { display:flex; gap:6px; overflow-x:auto; padding:0 18px 10px; flex-shrink:0; }
@@ -1066,8 +1067,8 @@ const r0 = v => Math.round(v);
 const r1 = v => Math.round(v * 10) / 10;
 const totals = items => items.reduce((a, i) => ({ cal:a.cal+n(i.cal), p:a.p+n(i.p), c:a.c+n(i.c), s:a.s+n(i.s), f:a.f+n(i.f) }), { cal:0, p:0, c:0, s:0, f:0 });
 
-function todaySchedule() {
-  const d = S.schedule[dayIdx(new Date())] || { count:3, slots:[] };
+function todaySchedule(date = new Date()) {
+  const d = S.schedule[dayIdx(date)] || { count:3, slots:[] };
   const slots = [];
   for (let i = 0; i < d.count; i++) {
     const s = d.slots[i] || {};
@@ -2173,14 +2174,32 @@ $('foodLog').onclick = e => {
   const b = e.target.closest('[data-del]'); if (!b) return; day.items.splice(+b.dataset.del, 1); saveDay(todayKey, day); renderToday();
 };
 
-function logItem(item, slot) {
-  const sch = todaySchedule();
-  day.items.push({
+function logItem(item, slot, when) {
+  const ts = when ? +when : Date.now(), key = dateKey(ts);
+  const past = key !== todayKey, target = past ? loadDay(key) : day;
+  const sch = todaySchedule(new Date(ts));
+  // A backdated item without a named slot goes in the meal closest to its time of day
+  const timeSlot = () => sch.count ? Math.min(sch.count - 1, Math.floor(Math.max(0, new Date(ts).getHours() - 6) / (16 / sch.count))) : 0;
+  target.items.push({
     name: item.name || 'Food', cal:r1(n(item.cal)), p:r1(n(item.p)), c:r1(n(item.c)), s:r1(n(item.s)), f:r1(n(item.f)),
-    slot: sch.count ? Math.min(slot ?? activeSlot ?? defaultSlot(sch), sch.count - 1) : 0, ts: Date.now(),
+    slot: sch.count ? Math.min(slot ?? (when ? timeSlot() : activeSlot ?? defaultSlot(sch)), sch.count - 1) : 0, ts,
   });
-  saveDay(todayKey, day);
+  saveDay(key, target);
   renderToday();
+}
+
+// Coach "when" → a past or present local time (never future, at most 14 days back)
+function parseWhen(v) {
+  if (!v) return null;
+  const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}):(\d{2})/);
+  const d = m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null;
+  if (!d || isNaN(d) || d > Date.now() + 5 * 60000 || Date.now() - d > 14 * 86400000) return null;
+  return d;
+}
+function whenLabel(d) {
+  const k = dateKey(d), t = d.toLocaleTimeString(undefined, { hour:'numeric', minute:'2-digit' });
+  const y = dateKey(Date.now() - 86400000);
+  return (k === todayKey ? 'Today' : k === y ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday:'short', month:'short', day:'numeric' })) + ' ' + t;
 }
 
 $('addFood').onclick = () => {
@@ -2379,6 +2398,7 @@ ${sch.count === 0
 - Eaten so far: ${r0(t.cal)} kcal · P ${r0(t.p)}g · C ${r0(t.c)}g · S ${r0(t.s)}g · F ${r0(t.f)}g
 - Remaining: ${rem('cal')} kcal · P ${rem('p')}g · C ${rem('c')}g · S ${rem('s')}g · F ${rem('f')}g (negative = over)
 - Weekly schedule: ${weekPlan}
+${recentLogContext()}
 
 ${whoopContext()}
 
@@ -2410,7 +2430,18 @@ COACHING
 ${glistContext()}
 - Whenever you suggest a specific food or meal the user could eat, append one log block per item on its own lines, exactly in this format (valid JSON, numbers only, sugar included):
 <log>{"name":"6oz grilled chicken breast","cal":280,"p":52,"c":0,"s":0,"f":6,"meal":"Meal 2"}</log>
-  "meal" must be the name of one of today's remaining meal slots. Do not mention the log blocks or follow-ups in your prose — the app turns them into buttons.`;
+  "meal" must be the name of one of today's remaining meal slots. Do not mention the log blocks or follow-ups in your prose — the app turns them into buttons.
+- BACKDATING: when the user tells you about food they already ate (forgot to log it, "yesterday at 2:30 I had…", "this morning I ate…"), estimate the macros and output a log block for each item with an extra "when" field — the local date and time they ate it as "YYYY-MM-DDTHH:MM" (24h), resolved from today's date above ("yesterday" = the day before today; no time given → a sensible time for that meal; "lunch" ≈ 12:30, "dinner" ≈ 19:00). Set "meal" to the matching meal-slot name from that day's schedule (weekly schedule above) if one fits. Up to 14 days back, never in the future. Check the recent-days log below so you don't duplicate food that's already there. Confirm in one sentence what you're adding and to which day, e.g. "Adding that to yesterday at 2:30 PM." Never use "when" for food they plan to eat.`;
+}
+
+// Last few days' logged food, so backdated entries don't double up
+function recentLogContext() {
+  const lines = [];
+  for (let i = 1; i <= 3; i++) {
+    const d = new Date(Date.now() - i * 86400000), items = loadDay(dateKey(d)).items, t = totals(items);
+    lines.push(`  ${d.toLocaleDateString(undefined, { weekday:'short', month:'short', day:'numeric' })} (${dateKey(d)}): ${items.length ? `${r0(t.cal)} kcal, ${r0(t.p)}P — ` + items.map(it => it.name + (it.ts ? ' @' + new Date(it.ts).toLocaleTimeString(undefined, { hour:'numeric', minute:'2-digit' }) : '')).join(', ') : 'nothing logged'}`);
+  }
+  return '- Recent days logged:\n' + lines.join('\n');
 }
 
 function mdLite(s) {
@@ -2447,10 +2478,11 @@ function renderChat() {
       const { prose, logs, followups, planEdit, glistEdit } = parseBot(m.content);
       const isLast = mi === chat.length - 1 && !chatBusy;
       return `<div class="msg bot">${mdLite(prose)}${logs.map((l, li) => {
-        const done = (m.logged || []).includes(li);
+        const done = (m.logged || []).includes(li), w = parseWhen(l.when), past = w && dateKey(w) !== todayKey;
         return `<div class="log-card"><div class="fli-main"><div class="fli-name">${esc(l.name)}</div>
-          <div class="fli-macros">${r0(n(l.cal))} kcal · P ${r1(n(l.p))} · C ${r1(n(l.c))} · S ${r1(n(l.s))} · F ${r1(n(l.f))}${l.meal ? ' · ' + esc(l.meal) : ''}</div></div>
-          <button class="log-btn ${done ? 'done' : ''}" data-log="${mi}:${li}">${done ? '✓ Logged' : '+ Log'}</button></div>`;
+          <div class="fli-macros">${r0(n(l.cal))} kcal · P ${r1(n(l.p))} · C ${r1(n(l.c))} · S ${r1(n(l.s))} · F ${r1(n(l.f))}${l.meal ? ' · ' + esc(l.meal) : ''}</div>
+          ${w ? `<div class="log-when">🕑 ${esc(whenLabel(w))}</div>` : ''}</div>
+          <button class="log-btn ${done ? 'done' : ''}" data-log="${mi}:${li}">${done ? '✓ Logged' : past ? '+ Log to ' + esc(w.toLocaleDateString(undefined, { weekday:'short' })) : '+ Log'}</button></div>`;
       }).join('')}${planEdit ? planEditCard(planEdit, m, mi) : ''}${glistEdit ? glistEditCard(glistEdit, m, mi) : ''}${isLast && followups.length ? `<div class="fu-row">${followups.map(q => `<button class="chip fu-chip" data-fu="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : ''}</div>`;
     }).join('');
   }
@@ -2561,9 +2593,10 @@ $('chatBody').onclick = e => {
   const b = e.target.closest('[data-log]'); if (!b || b.classList.contains('done')) return;
   const [mi, li] = b.dataset.log.split(':').map(Number);
   const msg = chat[mi]; const l = parseBot(msg.content).logs[li];
-  const sch = todaySchedule();
+  const w = parseWhen(l.when);
+  const sch = todaySchedule(w || new Date());
   const slot = sch.slots.findIndex(s => s.name.toLowerCase() === String(l.meal || '').toLowerCase());
-  logItem(l, slot >= 0 ? slot : undefined);
+  logItem(l, slot >= 0 ? slot : undefined, w);
   msg.logged = [...(msg.logged || []), li];
   saveChat();
   renderChat();
@@ -3721,7 +3754,7 @@ ${lines.slice(-25).join('\n') || '  (none yet — log meals while wearing the se
 
 /* ═══════════════════════════════ AUTO-UPDATE */
 // Home-screen apps can hold on to an old copy — check for a newer build on open and reload once
-const BUILD = '2026-10-20.2';
+const BUILD = '2026-10-24.1';
 async function checkForUpdate() {
   try {
     const html = await (await fetch(location.pathname + '?v=' + Date.now(), { cache:'no-store' })).text();
