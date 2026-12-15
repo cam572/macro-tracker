@@ -961,6 +961,28 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
 .cm-photo-prev { position:relative; margin-top:10px; }
 .cm-photo-prev img { display:block; width:100%; max-height:240px; object-fit:cover; border-radius:14px; }
 .cm-photo-prev button { position:absolute; top:8px; right:8px; width:30px; height:30px; border-radius:50%; border:none; background:rgba(50,44,42,.7); color:#fff; font-size:18px; line-height:1; }
+.cm-review { margin-left:auto; margin-right:4px; padding:5px 12px; border-radius:99px; border:none; background:var(--navy); color:#fff; font-family:var(--FB); font-size:12.5px; font-weight:700; }
+.cm-review.urgent { background:var(--lime); }
+.cm-flag { margin-top:10px; padding:8px 11px; border-radius:12px; background:rgba(0,63,105,.07); color:var(--navy); font-size:12.5px; line-height:1.4; border:none; width:100%; text-align:left; font-family:var(--FB); }
+.cm-flag.urgent, .cm-flag.hid { background:rgba(213,11,5,.08); color:var(--lime); }
+.cm-flag b { font-weight:700; }
+.cm-c-flag { font-size:11.5px; color:var(--lime); margin-top:3px; }
+.cm-rv-note { font-size:13px; line-height:1.5; color:var(--muted); margin:0 2px 12px; }
+.cm-rv { background:#fff; border-radius:18px; padding:13px 14px; margin-bottom:10px; box-shadow:0 1px 0 var(--border); }
+.cm-rv.urgent { box-shadow:0 0 0 2px var(--lime); }
+.cm-rv-cat { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--navy); }
+.cm-rv-cat .u { background:var(--lime); color:#fff; border-radius:99px; padding:1px 8px; }
+.cm-rv-cat .st { color:var(--muted); font-weight:600; }
+.cm-rv-who { font-size:13px; color:var(--muted); margin-top:6px; }
+.cm-rv-who b { color:var(--text); font-weight:600; }
+.cm-rv-ctx { font-size:12.5px; color:var(--muted); margin-top:6px; border-left:3px solid var(--border2); padding-left:8px; }
+.cm-rv-text { font-size:14.5px; line-height:1.5; margin-top:8px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.cm-rv-img { display:block; width:100%; max-height:220px; object-fit:cover; border-radius:12px; margin-top:8px; }
+.cm-rv-why { font-size:13px; color:var(--navy); margin-top:8px; }
+.cm-rv-btns { display:flex; gap:6px; margin-top:10px; }
+.cm-rv-btns button { flex:1; padding:9px 6px; border-radius:12px; border:1px solid var(--border2); background:#fff; font-family:var(--FB); font-size:13px; font-weight:700; color:var(--text); }
+.cm-rv-btns button.del { border-color:rgba(213,11,5,.35); color:var(--lime); }
+.cm-rv-btns button:disabled { opacity:.5; }
 .cm-viewer { position:fixed; inset:0; z-index:320; background:rgba(10,8,8,.94); display:flex; align-items:center; justify-content:center; padding:16px; }
 .cm-viewer img { max-width:100%; max-height:100%; object-fit:contain; border-radius:8px; }
 
@@ -1127,7 +1149,7 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
   <section class="tab-panel" id="tab-community" data-tab="community">
     <div id="cmJoin" class="hidden"></div>
     <div id="cmFeed" class="hidden">
-      <div class="cm-head"><span id="cmHello"></span><button class="cm-dots" id="cmMenuBtn" aria-label="Community options">&#8943;</button>
+      <div class="cm-head"><span id="cmHello"></span><button class="cm-review hidden" id="cmReviewBtn"></button><button class="cm-dots" id="cmMenuBtn" aria-label="Community options">&#8943;</button>
         <div class="cm-menu hidden" id="cmMenu"><button data-cm="rename">Change name</button><button data-cm="leave">Leave community</button></div></div>
       <div class="cm-chips" id="cmChips"></div>
       <button class="cm-composer" id="cmCompose"><span class="cm-av" id="cmMyAv"></span><span>Share a win, a meal or a question</span></button>
@@ -1250,6 +1272,14 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
       <label class="cm-pin hidden" id="cmPinWrap"><input type="checkbox" id="cmPin"> Pin to top</label>
     </div>
     <div class="cm-err hidden" id="cmSheetErr"></div>
+  </div>
+</div>
+<div class="cm-sheet-bg hidden" id="cmReviewBg">
+  <div class="cm-sheet" role="dialog" aria-label="Review queue">
+    <div class="cm-sheet-top"><span style="width:52px"></span><b>Review</b><button class="cm-x" id="cmReviewClose">Done</button></div>
+    <div class="cm-rv-note">The moderator hides harassment, hate, threats, sexual content and selling straight away, and flags crisis posts, risky medical advice and hostility for you. Nothing here is deleted until you say so.</div>
+    <div class="cm-err hidden" id="cmReviewErr"></div>
+    <div id="cmReviewList"></div>
   </div>
 </div>
 <div class="cm-viewer hidden" id="cmViewer"><img id="cmViewerImg" alt=""></div>
@@ -2493,7 +2523,7 @@ const COMMUNITY_URL = 'https://hhl-community.camcredeur.workers.dev';
 const CM_CHANNELS = [['all', 'All'], ['wins', 'Wins'], ['meals', 'Meals'], ['questions', 'Questions'], ['glucose', 'Glucose'], ['general', 'General']];
 const CM_LABEL = Object.fromEntries(CM_CHANNELS);
 const CM_EMPTY = { all:'No posts yet. Be the first to say hello: share a win, a meal or a question.', wins:'No wins yet. Every steady glucose day counts, so share yours.', meals:'No meals yet. Share what is on your plate today.', questions:'No questions yet. Ask away: someone else is wondering the same thing.', glucose:'No glucose posts yet. Share a Libre graph or something you noticed.', general:'Nothing here yet. Say hello to the group.' };
-const cm = { channel:'all', posts:[], next:null, open:new Set(), timer:null, loading:false, photo:null, pick:'general', checked:false };
+const cm = { channel:'all', posts:[], next:null, open:new Set(), timer:null, loading:false, photo:null, pick:'general', checked:false, review:null };
 const cmAuth = () => store.get('hl_community', null);
 const cmMe = () => (cmAuth() || {}).member || {};
 
@@ -2511,7 +2541,7 @@ async function cmApi(path, opts = {}) {
 }
 function cmSignOut() {
   store.set('hl_community', null); cmStopPoll();
-  cm.posts = []; cm.next = null; cm.open.clear(); cm.checked = false;
+  cm.posts = []; cm.next = null; cm.open.clear(); cm.checked = false; cm.review = null; renderCmReviewBtn();
   if (currentTab === 'community') renderCommunity();
 }
 
@@ -2597,14 +2627,29 @@ function cmPostHtml(p) {
       <div class="cm-meta"><span class="cm-tag">${esc(CM_LABEL[p.channel] || p.channel || '')}</span> · ${cmAgo(p.createdAt)}</div></div>
       ${canDel ? `<button class="cm-dots" data-act="pmenu" aria-label="Post options">&#8943;</button><div class="cm-menu hidden" data-pmenu><button class="danger" data-act="delpost">Delete post</button></div>` : ''}</div>
     ${p.text ? `<div class="cm-text">${cmLinkify(p.text)}</div>` : ''}
+    ${cmFlagHtml(p)}
     ${photo ? `<button class="cm-img" data-act="view" data-src="${esc(photo)}" aria-label="View photo"><img src="${esc(photo)}" alt="" loading="lazy"></button>` : ''}
     <div class="cm-actions">
       <button class="cm-act${p.hearted ? ' on' : ''}" data-act="heart" aria-label="Heart">${CM_HEART}<span>${p.hearts || 0}</span></button>
       <button class="cm-act" data-act="comments">${CM_BUBBLE}<span>${comments.length ? comments.length + (comments.length === 1 ? ' comment' : ' comments') : 'Comment'}</span></button>
     </div>
-    ${open ? `<div class="cm-comments">${comments.map(c => `<div class="cm-c" data-cid="${esc(c.id)}">${cmAvatar(c.author)}<div class="cm-c-body"><b>${esc((c.author && c.author.name) || 'Member')}</b>${c.author && c.author.isHost ? '<span class="cm-host">Host</span>' : ''} <span class="cm-meta">${cmAgo(c.createdAt)}</span><p>${cmLinkify(c.text || '')}</p></div>${c.mine || me.isHost ? '<button class="cm-c-x" data-act="delcomment" aria-label="Delete comment">Delete</button>' : ''}</div>`).join('')}
+    ${open ? `<div class="cm-comments">${comments.map(c => `<div class="cm-c" data-cid="${esc(c.id)}">${cmAvatar(c.author)}<div class="cm-c-body"><b>${esc((c.author && c.author.name) || 'Member')}</b>${c.author && c.author.isHost ? '<span class="cm-host">Host</span>' : ''} <span class="cm-meta">${cmAgo(c.createdAt)}</span><p>${cmLinkify(c.text || '')}</p>${c.underReview ? '<div class="cm-c-flag">Only you can see this while the team reviews it.</div>' : c.mod ? `<div class="cm-c-flag">${c.mod.status === 'hidden' ? 'Hidden from members' : 'Flagged'} · ${esc(c.mod.label)}${c.mod.reason ? ': ' + esc(c.mod.reason) : ''}</div>` : ''}</div>${c.mine || me.isHost ? '<button class="cm-c-x" data-act="delcomment" aria-label="Delete comment">Delete</button>' : ''}</div>`).join('')}
       <div class="cm-c-new"><input data-cin placeholder="Add a comment" maxlength="1000" enterkeyhint="send"><button data-act="addcomment">Send</button></div></div>` : ''}
   </article>`;
+}
+// Moderation notes: the author sees that her hidden post is under review; staff see the verdict.
+function cmFlagHtml(p) {
+  if (p.underReview) return '<div class="cm-flag hid">Only you can see this post right now. The team is reviewing it.</div>';
+  const m = p.mod; if (!m) return '';
+  const what = m.status === 'hidden' ? 'Hidden from members' : 'Flagged';
+  return `<button class="cm-flag${m.urgent ? ' urgent' : m.status === 'hidden' ? ' hid' : ''}" data-act="review"><b>${what}${m.reviewed ? ' (reviewed)' : ''} · ${esc(m.label)}</b>${m.reason ? ': ' + esc(m.reason) : ''}</button>`;
+}
+function renderCmReviewBtn() {
+  const b = $('cmReviewBtn'), r = cm.review;
+  if (!cmMe().isHost || !r) { b.classList.add('hidden'); return; }
+  b.textContent = r.n ? `Review ${r.n}` : 'Review';
+  b.classList.toggle('urgent', !!r.urgent && r.n > 0);
+  b.classList.remove('hidden');
 }
 function renderCmPosts() {
   const box = $('cmPosts');
@@ -2631,6 +2676,7 @@ async function cmRefresh() {
     const older = cm.posts.length > fresh.length ? cm.posts.filter(p => !ids.has(p.id) && !p.pinned && p.createdAt < floor) : [];
     cm.posts = fresh.concat(older);
     if (!older.length) cm.next = d.next ?? null;
+    if (d.review) { cm.review = d.review; renderCmReviewBtn(); }
     cmShowErr('');
   } catch (e) { if (cmAuth()) cmShowErr(e.message); }
   cm.loading = false;
@@ -2740,6 +2786,42 @@ async function cmDeleteComment(p, cid) {
   catch (e) { cmShowErr(e.message); }
   renderCmPosts();
 }
+// Staff review queue
+const CM_RV_ACTION = { approve:'Looks fine', hide:'Keep hidden', remove:'Delete' };
+let cmRvItems = [];
+async function cmOpenReview() {
+  $('cmReviewBg').classList.remove('hidden'); $('cmReviewErr').classList.add('hidden');
+  $('cmReviewList').innerHTML = '<div class="cm-empty">Loading…</div>';
+  try {
+    const d = await cmApi('/mod/queue');
+    cmRvItems = d.items || []; cm.review = d.review || cm.review; renderCmReviewBtn(); renderCmReview();
+  } catch (e) { $('cmReviewList').innerHTML = ''; $('cmReviewErr').textContent = e.message; $('cmReviewErr').classList.remove('hidden'); }
+}
+function renderCmReview() {
+  $('cmReviewList').innerHTML = cmRvItems.length ? cmRvItems.map((it, i) => {
+    const photo = cmSafePhoto(it.photo), hid = it.status === 'hidden';
+    const prior = it.authorHiddenCount > 1 ? ` · ${it.authorHiddenCount} hidden or deleted so far` : '';
+    return `<div class="cm-rv${it.urgent ? ' urgent' : ''}" data-i="${i}">
+      <div class="cm-rv-cat">${it.urgent ? '<span class="u">Urgent</span>' : ''}<span>${esc(it.categoryLabel)}</span><span class="st">${hid ? 'Hidden from members' : 'Still visible'}</span></div>
+      <div class="cm-rv-who"><b>${esc(it.author.name)}</b> · ${it.kind === 'comment' ? 'comment' : esc(CM_LABEL[it.channel] || 'post')} · ${cmAgo(it.createdAt)}${prior}</div>
+      ${it.replyingTo ? `<div class="cm-rv-ctx">Replying to: ${esc(it.replyingTo)}</div>` : ''}
+      ${it.text ? `<div class="cm-rv-text">${esc(it.text)}</div>` : ''}
+      ${photo ? `<img class="cm-rv-img" src="${esc(photo)}" alt="">` : ''}
+      ${it.reason ? `<div class="cm-rv-why">Why: ${esc(it.reason)}</div>` : ''}
+      <div class="cm-rv-btns"><button data-rv="approve">${hid ? 'Restore' : 'Looks fine'}</button><button data-rv="hide">${hid ? 'Keep hidden' : 'Hide'}</button><button class="del" data-rv="remove">Delete</button></div>
+    </div>`;
+  }).join('') : '<div class="cm-empty"><b>All clear</b>Nothing is waiting for review.</div>';
+}
+async function cmReviewAct(i, action, btns) {
+  const it = cmRvItems[i]; if (!it) return;
+  if (action === 'remove' && !confirm(`Delete this ${it.kind}? This can’t be undone.`)) return;
+  btns.forEach(b => b.disabled = true);
+  try {
+    const d = await cmApi('/mod/review', { method:'POST', body:{ kind:it.kind, id:it.id, action } });
+    cmRvItems.splice(i, 1); cm.review = d.review; renderCmReviewBtn(); renderCmReview(); cmRefresh();
+  } catch (e) { btns.forEach(b => b.disabled = false); $('cmReviewErr').textContent = e.message; $('cmReviewErr').classList.remove('hidden'); }
+}
+
 async function cmRename() {
   const name = (prompt('Your name in the community', cmMe().name || '') || '').trim();
   if (!name) return;
@@ -2748,6 +2830,13 @@ async function cmRename() {
 }
 
 $('cmCompose').onclick = cmOpenSheet;
+$('cmReviewBtn').onclick = cmOpenReview;
+$('cmReviewClose').onclick = () => $('cmReviewBg').classList.add('hidden');
+$('cmReviewBg').onclick = e => { if (e.target === $('cmReviewBg')) $('cmReviewBg').classList.add('hidden'); };
+$('cmReviewList').onclick = e => {
+  const b = e.target.closest('[data-rv]'); if (!b) return;
+  const card = b.closest('[data-i]'); cmReviewAct(Number(card.dataset.i), b.dataset.rv, [...card.querySelectorAll('[data-rv]')]);
+};
 $('cmMore').onclick = cmLoadMore;
 $('cmCancel').onclick = cmCloseSheet;
 $('cmSheetBg').onclick = e => { if (e.target === $('cmSheetBg')) cmCloseSheet(); };
@@ -2786,6 +2875,7 @@ $('cmPosts').onclick = e => {
   else if (act === 'delcomment') cmDeleteComment(p, b.closest('[data-cid]').dataset.cid);
   else if (act === 'pmenu') card.querySelector('[data-pmenu]').classList.toggle('hidden');
   else if (act === 'delpost') cmDeletePost(p);
+  else if (act === 'review') cmOpenReview();
   else if (act === 'view') { const src = cmSafePhoto(b.dataset.src); if (src) { $('cmViewerImg').src = src; $('cmViewer').classList.remove('hidden'); } }
 };
 $('cmPosts').onkeydown = e => {
