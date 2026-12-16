@@ -2576,7 +2576,7 @@ const rcText = r => (r.name + ' ' + r.parts.flatMap(p => p.ingredients).join(' '
 const rcSteps = p => Array.isArray(p.steps) ? p.steps : (p.steps ? [p.steps] : []);
 function renderRecipes() {
   $('rcList').classList.remove('hidden'); $('rcDetail').classList.add('hidden');
-  if (rcView === 'plans' && !mpWeeks().length) rcView = 'recipes';
+  if (rcView === 'plans') rcView = 'recipes';
   document.querySelectorAll('#rcSeg button').forEach(b => { b.classList.toggle('on', b.dataset.v === rcView); if (b.dataset.v === 'plans') b.classList.toggle('hidden', !mpWeeks().length); });
   const body = $('rcBody');
   $('rcGrocery').classList.toggle('hidden', rcView !== 'grocery'); body.classList.toggle('hidden', rcView === 'grocery');
@@ -2661,7 +2661,7 @@ function rcGlBadge() {
   seg.innerHTML = `Grocery list${left ? `<span class="n">${left}</span>` : ''}`;
 }
 $('glOpen').onclick = openGrocery;
-$('glAsk').onclick = () => { showTab('coach'); sendChat('Build my grocery list for this week from The Last Diet, based on my meal plan and what I like.'); };
+$('glAsk').onclick = () => { showTab('coach'); sendChat('Build my grocery list for this week from The Last Diet, using recipes that fit my month and what I like.'); };
 function lastDietContext() {
   const idx = LASTDIET.recipes.filter(r => rcFits(r.id)).map(r => `${r.id}: ${r.name} (${r.chapter})${rcSwap(r.id) ? ' [this month: ' + rcSwap(r.id) + ']' : ''}`).join('\n');
   const fr = LASTDIET.fructose.map(f => `${f.fruit} ${f.serving} ${f.fructose_g}g`).join('; ');
@@ -4033,7 +4033,7 @@ function navItems(g) {
   if (g === 'today') return [['today', 'Today'], ['insights', 'Progress']];
   if (g === 'program') return [['plan', 'Plan'], ['videos', 'Videos'], ['exercise', 'Exercise'], ['supplements', 'Supplements']];
   const left = typeof glist !== 'undefined' && glist ? glist.items.filter(i => !i.done).length : 0;
-  return [['log', 'Log'], ['rc:recipes', 'Recipes'], ...(typeof mpWeeks === 'function' && mpWeeks().length ? [['rc:plans', 'Meal plans']] : []),
+  return [['log', 'Log'], ['rc:recipes', 'Recipes'],
     ['rc:grocery', `Grocery${left ? `<span class="n">${left}</span>` : ''}`], ['rc:fruit', 'Fruit guide'], ['rc:rules', 'The rules']];
 }
 function navOn(id) { return id.startsWith('rc:') ? currentTab === 'recipes' && rcView === id.slice(3) : currentTab === id; }
