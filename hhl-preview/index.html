@@ -1095,7 +1095,9 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
 .subnav .n { display:inline-block; min-width:16px; padding:0 4px; margin-left:5px; border-radius:99px; background:rgba(213,11,5,.12); color:var(--lime); font-size:11px; line-height:16px; text-align:center; }
 .subnav button.on .n { background:rgba(255,255,255,.25); color:#fff; }
 #rcSeg { display:none !important; }
-#planBody .pg-tabs { margin-top:2px; }
+#planBody .pg-tabs { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:2px; padding:3px; margin:0 0 14px; border-radius:12px; background:var(--s3); }
+#planBody .pg-tabs button { padding:7px 4px; border:none; border-radius:9px; background:none; font-size:12px; color:var(--muted); }
+#planBody .pg-tabs button.on { background:#fff; color:var(--text); box-shadow:0 1px 3px rgba(50,44,42,.15); }
 .tb { min-width:58px !important; }
 
 .gate { position:fixed; inset:0; z-index:9999; background:var(--cream, #FCF7F2); overflow-y:auto; display:flex; align-items:flex-start; justify-content:center; }
@@ -3095,7 +3097,6 @@ function renderProgramSheet() {
   const start = !(pgView === 'intro' || pgView === cur) ? '' : vd.cohort && vd.cohort.start ? `<div class="pg-h">Start date</div><div class="pg-start"><span>Day 1 was <b style="color:var(--text)">${esc(vdDate(vd.cohort.start))}</b>, set by the team for the whole group.</span></div>` : `<div class="pg-h">Your start date</div><div class="pg-start"><span>Started</span><input type="date" id="pgStartIn" value="${esc(mmStart)}" max="${dateKey(new Date())}"></div>`;
   $('planBody').innerHTML = `<div class="pg-tabs" id="pgTabs">${tabs}</div>
     <div class="pg-why" style="font-size:13.5px;margin:0 2px 4px">${esc(p.summary || '')}</div>
-    ${p.carries_over ? `<div class="pg-why" style="margin:6px 2px 0"><b>Carries over:</b> ${esc(p.carries_over)}</div>` : ''}
     ${pillars}${visits}${faqHtml}${start}`;
   const si = $('pgStartIn');
   if (si) si.onchange = () => { if (/^\d{4}-\d{2}-\d{2}$/.test(si.value) && si.value <= dateKey(new Date())) { mmStart = si.value; store.set('hl_challenge_start', mmStart); renderMM(); renderProgramSheet(); } };
