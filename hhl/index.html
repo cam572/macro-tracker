@@ -2484,23 +2484,24 @@ const rcText = r => (r.name + ' ' + r.parts.flatMap(p => p.ingredients).join(' '
 const rcSteps = p => Array.isArray(p.steps) ? p.steps : (p.steps ? [p.steps] : []);
 function renderRecipes() {
   $('rcList').classList.remove('hidden'); $('rcDetail').classList.add('hidden');
-  document.querySelectorAll('#rcSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === rcView));
+  if (rcView === 'plans' && !mpWeeks().length) rcView = 'recipes';
+  document.querySelectorAll('#rcSeg button').forEach(b => { b.classList.toggle('on', b.dataset.v === rcView); if (b.dataset.v === 'plans') b.classList.toggle('hidden', !mpWeeks().length); });
   const body = $('rcBody');
   $('rcGrocery').classList.toggle('hidden', rcView !== 'grocery'); body.classList.toggle('hidden', rcView === 'grocery');
   rcGlBadge();
   if (rcView === 'grocery') { renderGlist(); return; }
   if (rcView === 'recipes') {
-    body.innerHTML = `${rcFitNote()}<input class="rc-search" id="rcQ" type="search" placeholder="Search ${LASTDIET.recipes.filter(r => rcFits(r.id)).length} recipes or an ingredient" value="${esc(rcQuery)}">
+    body.innerHTML = `<input class="rc-search" id="rcQ" type="search" placeholder="Search ${LASTDIET.recipes.filter(r => rcFits(r.id)).length} recipes or an ingredient" value="${esc(rcQuery)}">
       <div class="rc-chips" id="rcChips"></div><div id="rcItems"></div>`;
     $('rcQ').oninput = () => { rcQuery = $('rcQ').value; renderRecipeItems(); };
     renderRecipeItems();
   } else if (rcView === 'plans') {
-    const plans = LASTDIET.meal_plans || [];
+    const plans = mpWeeks();
     const w = plans.find(x => x.week === rcWeek) || plans[0];
-    const row = (k, v) => v ? `<div class="mp-row"><span>${k}</span><span>${esc(v)}</span></div>` : '';
-    body.innerHTML = !w ? '<div class="rc-empty">No meal plans found.</div>' : `<p class="rc-note">Dr. Heather's weekly menus from The Last Diet. Some dishes don't fit Month ${pgMonth()}; tap the button below and the coach will swap them for ones that do.</p>
+    const row = (k, v) => v && mpFits(v) ? `<div class="mp-row"><span>${k}</span><span>${esc(v)}</span></div>` : '';
+    body.innerHTML = !w ? '<div class="rc-empty">No meal plans found.</div>' : `<p class="rc-note">Dr. Heather's weekly menus. Plan ahead and shop once for the week.</p>
       <div class="mp-weeks">${plans.map(x => `<button data-w="${x.week}" class="${x.week === w.week ? 'on' : ''}">Week ${x.week}</button>`).join('')}</div>
-      <div class="rc-card">${w.days.map(d => `<div class="mp-day"><b>${esc(d.day)}</b>${row('Breakfast', d.breakfast)}${row('Snack', d.snack1)}${row('Lunch', d.lunch)}${row('Snack', d.snack2)}${row('Dinner', d.dinner)}${row('Snack', d.snack3)}</div>`).join('')}</div>
+      <div class="rc-card">${w.days.filter(d => MP_SLOTS.some(k => d[k] && mpFits(d[k]))).map(d => `<div class="mp-day"><b>${esc(d.day)}</b>${row('Breakfast', d.breakfast)}${row('Snack', d.snack1)}${row('Lunch', d.lunch)}${row('Snack', d.snack2)}${row('Dinner', d.dinner)}${row('Snack', d.snack3)}</div>`).join('')}</div>
       <div class="rc-actions"><button class="a2" id="mpAsk">Ask the coach to plan my week</button></div>`;
   } else if (rcView === 'fruit') {
     const cls = g => g <= 3 ? 'fg-low' : g <= 7 ? 'fg-mid' : 'fg-high';
@@ -2517,12 +2518,13 @@ function renderRecipeItems() {
   const list = LASTDIET.recipes.filter(r => rcFits(r.id) && (rcChap === 'All' || r.chapter === rcChap) && (!q || rcText(r).includes(q)));
   const groups = new Map();
   for (const r of list) { const g = r.chapter + (r.section ? ' · ' + r.section : ''); (groups.get(g) || groups.set(g, []).get(g)).push(r); }
-  $('rcChips').innerHTML = rcChapters.map(c => `<button data-c="${esc(c)}" class="${c === rcChap ? 'on' : ''}">${esc(c)}</button>`).join('');
+  if (rcChap !== 'All' && !LASTDIET.recipes.some(r => r.chapter === rcChap && rcFits(r.id))) rcChap = 'All';
+  $('rcChips').innerHTML = rcChapters.filter(c => c === 'All' || LASTDIET.recipes.some(r => r.chapter === c && rcFits(r.id))).map(c => `<button data-c="${esc(c)}" class="${c === rcChap ? 'on' : ''}">${esc(c)}</button>`).join('');
   $('rcItems').innerHTML = list.length ? [...groups].map(([g, rs]) => `<div class="rc-group">${esc(g)}</div>${rs.map(r => `<button class="rc-item" data-r="${r.id}">${rcImg(r.id) ? `<img class="rc-thumb" src="${rcImg(r.id)}" alt="" loading="lazy">` : `<span class="rc-dot">${esc(r.name.charAt(0))}</span>`}<div><b>${esc(r.name)}</b><span>${r.parts.reduce((a, p) => a + p.ingredients.length, 0)} ingredients${r.servings ? ' · ' + esc(r.servings) : ''}</span></div><span class="chev">›</span></button>`).join('')}`).join('')
     : `<div class="rc-empty">No recipes match “${esc(rcQuery)}”.</div>`;
 }
 function openRecipe(id) {
-  const r = RC_BY_ID[id]; if (!r) return;
+  const r = RC_BY_ID[id]; if (!r || !rcFits(id)) return;
   if (currentTab !== 'recipes') showTab('recipes');
   $('rcList').classList.add('hidden'); $('rcDetail').classList.remove('hidden');
   $('rcDetail').dataset.id = id;
@@ -2532,6 +2534,7 @@ function openRecipe(id) {
     <div class="rc-meta">${esc(r.chapter)}${r.section ? ' · ' + esc(r.section) : ''}${r.servings ? ' · ' + esc(r.servings) : ''}</div>
     <div class="rc-actions"><button class="a1" data-ra="grocery">Add to grocery list</button><button class="a2" data-ra="ask">Ask the coach</button></div>
     <div class="settings-status" id="rcStatus"></div>
+    ${rcSwap(r.id) ? `<p class="rc-note"><b>Month ${pgMonth()}:</b> ${esc(rcSwap(r.id))}</p>` : ''}
     ${r.parts.map(p => `<div class="rc-card"><h3>${p.name ? esc(p.name) : 'Ingredients'}</h3><ul class="rc-ing">${p.ingredients.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
       ${rcSteps(p).length ? `<h3 style="margin-top:14px">Method</h3><ol class="rc-steps">${rcSteps(p).map(st => `<li>${esc(st)}</li>`).join('')}</ol>` : ''}</div>`).join('')}
     ${r.notes ? `<p class="rc-note">${esc(r.notes)}</p>` : ''}`;
@@ -2542,7 +2545,7 @@ $('rcBody').onclick = e => {
   const c = e.target.closest('[data-c]'); if (c) { rcChap = c.dataset.c; return renderRecipeItems(); }
   const w = e.target.closest('[data-w]'); if (w) { rcWeek = +w.dataset.w; return renderRecipes(); }
   const r = e.target.closest('[data-r]'); if (r) return openRecipe(r.dataset.r);
-  if (e.target.closest('#mpAsk')) { showTab('coach'); sendChat(`Plan my week from The Last Diet meal plans, week ${rcWeek}, fitted to my targets and my glucose responses. Then build my grocery list.`); }
+  if (e.target.closest('#mpAsk')) { showTab('coach'); sendChat(`Plan my week from The Last Diet meal plans, week ${rcWeek}, using only foods that fit Month ${pgMonth()}, fitted to my targets and my glucose responses. Then build my grocery list.`); }
 };
 $('rcDetail').onclick = e => {
   if (e.target.closest('#rcBack')) return renderRecipes();
@@ -2579,7 +2582,7 @@ function lastDietContext() {
 - Substitute like for like (one green for another). The program doesn't require counting calories; treat the app's targets as guide rails, never a reason to under-eat.
 - When you suggest a meal, prefer a recipe from her book and add <recipe>ID</recipe> on its own line for each recipe you name (IDs below); the app shows it as a tappable card. Still add <log> blocks for anything they're about to eat.
 Fructose per serving: ${fr}
-Recipes that fit her current month (ID: name). Only these; the rest are hidden from her this month:
+Recipes (ID: name). These are the only ones she can see this month; never name or suggest a recipe that is not on this list:
 ${idx}`;
 }
 
@@ -3025,10 +3028,545 @@ const RC_FIT = {"apple-spice-muffins": {"month1": {"fit": false, "why": "eggs, a
 const rcFitFor = id => (RC_FIT[id] || {})['month' + pgMonth()];
 const rcFits = id => { const f = rcFitFor(id); return !f || f.fit !== false; };
 const rcSwap = id => { const f = rcFitFor(id); return f && f.fit !== false && f.swap ? f.swap : ''; };
-function rcFitNote() {
-  const all = LASTDIET.recipes.length, ok = LASTDIET.recipes.filter(r => rcFits(r.id)).length;
-  return ok < all ? `<p class="rc-note">Showing the ${ok} recipes that fit <b>Month ${pgMonth()}</b>. The other ${all - ok} come back when your plan allows them.</p>` : '';
-}
+const MEAL_FIT = {
+ "1 Banana Nut Muffin": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Carrots, Jicama, Guacamole": {
+  "month1": false,
+  "month2": true,
+  "month3": false,
+  "month4": false
+ },
+ "Chicken Soup": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "1/2 Banana, 2 Tbsp. Nut Butter": {
+  "month1": true,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Taco Salad": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "1 cup fruit salad": {
+  "month1": true,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Arugula, Bacon, and Avocado": {
+  "month1": false,
+  "month2": true,
+  "month3": true,
+  "month4": true
+ },
+ "Bell Peppers, Jicama, Celery, Guacamole": {
+  "month1": false,
+  "month2": true,
+  "month3": false,
+  "month4": false
+ },
+ "Cucumbers marinated in lemon juice": {
+  "month1": true,
+  "month2": true,
+  "month3": true,
+  "month4": true
+ },
+ "Southwestern Halibut, Roasted Brussel Sprouts, Spaghetti Squash": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "1 cup Coconut Ice Cream (homemade)": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Bacon, Mushroom, Onion Omelet": {
+  "month1": false,
+  "month2": true,
+  "month3": true,
+  "month4": true
+ },
+ "1 cup fresh berries": {
+  "month1": true,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Turkey Roll ups": {
+  "month1": true,
+  "month2": true,
+  "month3": false,
+  "month4": false
+ },
+ "1/2 cup raw mixed nuts, 1/2 apple": {
+  "month1": true,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Bolognese Sauce with Spaghetti Squash": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "1 Nut Cluster": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Smoked Salmon, Red onion, and Avocado": {
+  "month1": true,
+  "month2": true,
+  "month3": true,
+  "month4": true
+ },
+ "2 Tbsp Coconut Butter": {
+  "month1": true,
+  "month2": true,
+  "month3": false,
+  "month4": false
+ },
+ "Carrots, Celery, hummus": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Grilled Chicken Thighs, Avocado, Tomato, and Red Onion Salad": {
+  "month1": false,
+  "month2": true,
+  "month3": true,
+  "month4": true
+ },
+ "1/2 Frozen Banana": {
+  "month1": true,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Pumpkin Spice Pancakes": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "2 Tbsp Nut Butter, 1/2 apple": {
+  "month1": true,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Old Fashion Meat Loaf, Mashed Cauliflower, Sauteed Spinach": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Huevos Rancheros": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "1 cup Marinated Cucumbers": {
+  "month1": true,
+  "month2": true,
+  "month3": true,
+  "month4": true
+ },
+ "1 cup mixed berries, 1/2 cup raw nuts": {
+  "month1": true,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Pepper & Pecan Crusted Tuna, Steamed Bok Choy,": {
+  "month1": true,
+  "month2": true,
+  "month3": false,
+  "month4": false
+ },
+ "Sautéed Spinach w/ Bacon and Onion": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Pepper & Pecan Crusted Tuna, St d": {
+  "month1": true,
+  "month2": true,
+  "month3": false,
+  "month4": false
+ },
+ "1 cup cucumbers, hummus": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "1/2 cup Raw Almonds, raw carrot sticks": {
+  "month1": true,
+  "month2": true,
+  "month3": false,
+  "month4": false
+ },
+ "Turkey Roll-ups": {
+  "month1": true,
+  "month2": true,
+  "month3": false,
+  "month4": false
+ },
+ "1 cup fresh berries, 1/2 cup raw nuts": {
+  "month1": true,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Southwestern Flank Steak, sweet potato fries, grilled okra": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "1/2 Frozen Chocolate Banana": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Ham, Egg, Spinach cups": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "2 Tbsp Nut Butter, 1/2 medium apple": {
+  "month1": true,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Limey Chicken Breasts, Jicama Slaw": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "California Omelet": {
+  "month1": false,
+  "month2": true,
+  "month3": true,
+  "month4": true
+ },
+ "Celery & Carrot Sticks with 3Tbsp Hummus": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Carrot Sticks, Celery, guacamole": {
+  "month1": false,
+  "month2": true,
+  "month3": false,
+  "month4": false
+ },
+ "Parsley & Dill Snapper Fillet, Roasted Brussels": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Blueberry Muffins": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "1 cup berries, 1/2 cup raw nuts": {
+  "month1": true,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Parsley & Dill Snapper Fillet, Roasted Brussels Sprouts, Spaghetti Squash": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "2 Tbsp Nut Butter, 1/2 Banana": {
+  "month1": true,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Chipotle Brisket Salad": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "2 squares 70% dark chocolate": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Mushroom, Onion, Pepper Scramble": {
+  "month1": false,
+  "month2": true,
+  "month3": false,
+  "month4": false
+ },
+ "1 cup cucumbers marinated in lemon juice": {
+  "month1": true,
+  "month2": true,
+  "month3": true,
+  "month4": true
+ },
+ "1 cup berries, 1/2 cup mixed nuts": {
+  "month1": true,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Bacon Wrapped Scallops, Pureed Roasted Parsnips, Sautéed Spinach": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Maple Bacon Pancakes": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Chili Arugula Salad": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Avocado, Turkey Bacon, Tomato": {
+  "month1": false,
+  "month2": true,
+  "month3": true,
+  "month4": true
+ },
+ "Raw Bell Peppers, Jicama, & Carrots": {
+  "month1": true,
+  "month2": true,
+  "month3": false,
+  "month4": false
+ },
+ "Chicken Kabobs, Arugula Salad": {
+  "month1": true,
+  "month2": true,
+  "month3": false,
+  "month4": false
+ },
+ "Avocado, Tomato, Turkey Bacon": {
+  "month1": false,
+  "month2": true,
+  "month3": true,
+  "month4": true
+ },
+ "Grilled Chicken Salad": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Garlic Salmon, Broccoli, Butternut squash": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Onion, Bell Pepper, sausage Hash": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Tuna Salad, Carrots, Jicama": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Shrimp Stir fry": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Denver Omelet": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Turkey, Avocado, Pepper Roll-ups": {
+  "month1": true,
+  "month2": true,
+  "month3": false,
+  "month4": false
+ },
+ "Cabbage and Beef": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Banana Nut Muffins": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Grilled Chicken Breast Grilled Ratatouille Salad": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Modified Beef nicoise salad with kalamata vinaigrette": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Sweet Potato and Bacon Hash": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Chicken Tortilla Soup (without the tortillas )": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Blueberry Pancakes": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Apple Spice Muffins": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Lunch Meat, Carrots, Peppers, hummus": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Blackened Salmon with Cabbage": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Bacon, Onion, Mushroom Omelet": {
+  "month1": false,
+  "month2": true,
+  "month3": true,
+  "month4": true
+ },
+ "Rib eye Steak, Asparagus, Roasted Red Beet Salad": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Smoked Salmon, Red Onion, Avocado": {
+  "month1": true,
+  "month2": true,
+  "month3": true,
+  "month4": true
+ },
+ "Cabbage and Beef Hash": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Lunch Meat, Carrots, Peppers": {
+  "month1": false,
+  "month2": true,
+  "month3": false,
+  "month4": false
+ },
+ "Cumin Sautéed Scallops, Butternut Squash Soup, Steamed Broccoli": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Arugula, Bacon, Avocado": {
+  "month1": false,
+  "month2": true,
+  "month3": true,
+  "month4": true
+ },
+ "Lamb T-bones, Golden Beets w/ Vinegar, Sautéed Collard Greens": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Buttermilk Pancakes": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Turkey Chili, Arugula and Watercress Salad": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Apple Spice Muffin": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ },
+ "Rosemary Garlic Roast, Swiss chard, Roasted Cauliflower": {
+  "month1": false,
+  "month2": false,
+  "month3": false,
+  "month4": false
+ }
+};
+const mpFits = v => { const f = MEAL_FIT[(v || '').trim()]; return !f || f['month' + pgMonth()] !== false; };
+const MP_SLOTS = ['breakfast','snack1','lunch','snack2','dinner','snack3'];
+const mpWeeks = () => (LASTDIET.meal_plans || []).filter(w => w.days.some(d => MP_SLOTS.some(k => d[k] && mpFits(d[k]))));
 
 // ── Monthly targets. Her numbers: protein 0.75–1 g per lb of GOAL weight (all months);
 // Month 3: ~1,300–1,500 kcal, protein 100–140 g, fat ~90 g, carbs ~10 g, and in weeks 3–4 two PSMF days a week
@@ -3558,7 +4096,7 @@ function mdLite(s) {
 function parseBot(text) {
   const logs = [], recipeRefs = []; let followups = [], planEdit = null, glistEdit = null;
   const prose = text
-    .replace(/<recipe>([\s\S]*?)<\/recipe>/g, (_, id) => { if (RC_BY_ID[id.trim()]) recipeRefs.push(id.trim()); return ''; })
+    .replace(/<recipe>([\s\S]*?)<\/recipe>/g, (_, id) => { if (RC_BY_ID[id.trim()] && rcFits(id.trim())) recipeRefs.push(id.trim()); return ''; })
     .replace(/<log>([\s\S]*?)<\/log>/g, (_, j) => { try { logs.push(JSON.parse(j)); } catch {} return ''; })
     .replace(/<followups>([\s\S]*?)<\/followups>/g, (_, j) => { try { followups = JSON.parse(j).filter(x => typeof x === 'string').slice(0, 3); } catch {} return ''; })
     .replace(/<planedit>([\s\S]*?)<\/planedit>/g, (_, j) => { try { const o = JSON.parse(j); const pl = normalizePlan(o.plan); if (pl) planEdit = { summary: String(o.summary || ''), plan: pl }; } catch {} return ''; })
