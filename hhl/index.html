@@ -2691,7 +2691,7 @@ const COMMUNITY_URL = 'https://hhl-community.camcredeur.workers.dev';
 // Two channels (Cam, 2026-12-16): everything about the challenge, and app feedback for the team
 const CM_CHANNELS = [['challenge', 'The Challenge'], ['feedback', 'App feedback']];
 const CM_LABEL = Object.fromEntries(CM_CHANNELS);
-const CM_EMPTY = { challenge:'Nothing here yet. Share a win, a meal, a question or a Libre graph: anything about the challenge.', feedback:'Something confusing, broken or missing in the app? Tell the team here.' };
+const CM_EMPTY = { challenge:'Nothing here yet. Share a win, a meal, a question or a Libre graph: anything about the challenge.', feedback:'Something confusing, broken or missing in the app? Tell us here. Only you and Dr. Heather\'s team can see your feedback and our replies.' };
 const cm = { channel:'challenge', posts:[], next:null, open:new Set(), timer:null, loading:false, photo:null, pick:'challenge', checked:false, review:null };
 const cmAuth = () => store.get('hl_community', null);
 const cmMe = () => (cmAuth() || {}).member || {};
@@ -2754,7 +2754,7 @@ function renderCmJoin() {
   if ($('cmJoinName')) return; // keep what she has typed
   $('cmJoin').innerHTML = `<div class="cm-welcome">
       <h2>Welcome to the community</h2>
-      <p>This is where the women in Metabolic Makeover share wins, meals and questions about the challenge, tell the team what to fix in the app, and cheer each other on with Dr. Heather's team.</p>
+      <p>This is where the women in Metabolic Makeover share wins, meals and questions about the challenge, tell the team privately what to fix in the app, and cheer each other on with Dr. Heather's team.</p>
       <label class="cm-field" for="cmJoinName">First name</label>
       <input class="cm-in" id="cmJoinName" autocomplete="given-name" maxlength="40" value="${esc((S.name || '').trim().split(/\s+/)[0] || '')}">
       <label class="cm-field" for="cmJoinCode">Challenge code <small>(from your welcome email)</small></label>
@@ -2786,7 +2786,7 @@ function renderCmHead() {
 }
 function renderCmChips() {
   $('cmChips').innerHTML = CM_CHANNELS.map(([k, l]) => `<button data-ch="${k}" class="${k === cm.channel ? 'on' : ''}">${l}</button>`).join('');
-  $('cmPrompt').textContent = cm.channel === 'feedback' ? 'Tell the team what to fix or add in the app' : 'Share a win, a meal or a question';
+  $('cmPrompt').textContent = cm.channel === 'feedback' ? 'Private to the team: what should we fix or add?' : 'Share a win, a meal or a question';
 }
 function cmPostHtml(p) {
   const me = cmMe(), canDel = p.mine || me.isHost, photo = cmSafePhoto(p.photo), open = cm.open.has(p.id), a = p.author || {};
