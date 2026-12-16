@@ -1035,9 +1035,9 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
 
 /* ═══════════════════════════════ EXERCISE + SUPPLEMENTS (build_fitness.py) */
 @media (max-width: 520px) {
-  .tabbar { width:calc(100% - 14px); padding:0 3px; }
-  .tb { min-width:0 !important; flex:1; font-size:9px; letter-spacing:0; }
-  .tb .ic { padding:6px 7px; }
+  .tabbar { width:calc(100% - 12px); padding:0 2px; }
+  .tb { min-width:0 !important; flex:1 1 0; font-size:8.5px; letter-spacing:-.02em; }
+  .tb .ic { padding:6px 6px; }
   .tb svg { width:20px; height:20px; }
 }
 .fx-big { display:flex; align-items:baseline; gap:8px; margin:4px 0 2px; }
@@ -1273,6 +1273,9 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
   <!-- ═══════════ SUPPLEMENTS (build_fitness.py) ═══════════ -->
   <section class="tab-panel" id="tab-supplements" data-tab="supplements"><div id="spBody"></div></section>
 
+  <!-- ═══════════ VIDEOS (build_videos.py) ═══════════ -->
+  <section class="tab-panel" id="tab-videos" data-tab="videos"><div id="vdBody"></div></section>
+
   <!-- ═══════════ SETTINGS ═══════════ -->
   <!-- ═══════════ SETUP ═══════════ -->
   <section id="setup" class="tab-panel hidden" data-tab="settings">
@@ -1408,12 +1411,6 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
   </div>
 </div>
 <!-- Program videos (build_videos.py) -->
-<div class="cm-sheet-bg hidden" id="vdBg">
-  <div class="cm-sheet pg-sheet" role="dialog" aria-label="Program videos">
-    <div class="cm-sheet-top"><span style="width:52px"></span><b>Videos</b><button class="cm-x" id="vdClose">Done</button></div>
-    <div id="vdBody"></div>
-  </div>
-</div>
 <div class="cm-sheet-bg hidden" id="vdPlayBg">
   <div class="cm-sheet pg-sheet vd-play" role="dialog" aria-label="Video">
     <div class="cm-sheet-top"><span style="width:52px"></span><b id="vdPlayTitle"></b><button class="cm-x" id="vdPlayClose">Done</button></div>
@@ -1441,6 +1438,7 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
   <button class="tb" data-go="log" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>Log</button>
   <button class="tb" data-go="exercise" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 3 2v5"/><path d="M6 12l3-4 4 1 3 3 3 1"/><path d="M10 15l-1-4"/></svg></span>Exercise</button>
   <button class="tb" data-go="supplements" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"/><path d="M9.5 10l5 5"/></svg></span>Supps</button>
+  <button class="tb" data-go="videos" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg></span>Videos</button>
   <button class="tb" data-go="community" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.1c2.6.3 4.5 2.6 4.5 5.4"/></svg></span>Community</button>
   <button class="tb" data-go="insights" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span>Insights</button>
   <button class="tb" data-go="recipes" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M6 21h13M9 7h6M9 11h4"/></svg></span>Recipes</button>
@@ -2486,7 +2484,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (!isTypingFiel
 let currentTab = 'today', lastMainTab = 'today';
 const TAB_THEME = { today:'', log:'sky', train:'orange', insights:'viola', coach:'giallo', settings:'' };
 function applyTheme() { document.body.dataset.theme = TAB_THEME[currentTab] || ''; }
-const TAB_TITLES = { train:['Train', 'Strain, lifting and strength'], log:['Log', ''], insights:['Insights', 'Recovery, glucose, body and trends'], coach:['Coach', ''], exercise:['Exercise', "Dr. Heather's plan for this month"], supplements:['Supplements', "What to take, and when"], community:['Community', 'Share, ask and cheer each other on'], recipes:['Recipes', 'From The Last Diet by Happy Healthy Lean'], settings:['Settings', 'Profile, schedule, connections and labs'] };
+const TAB_TITLES = { train:['Train', 'Strain, lifting and strength'], log:['Log', ''], insights:['Insights', 'Recovery, glucose, body and trends'], coach:['Coach', ''], videos:['Videos', "Dr. Heather's lessons and the group calls"], exercise:['Exercise', "Dr. Heather's plan for this month"], supplements:['Supplements', "What to take, and when"], community:['Community', 'Share, ask and cheer each other on'], recipes:['Recipes', 'From The Last Diet by Happy Healthy Lean'], settings:['Settings', 'Profile, schedule, connections and labs'] };
 function showTab(name) {
   if (name !== 'coach' && typeof talk !== 'undefined' && talk.on) stopTalk();
   currentTab = name;
@@ -2506,6 +2504,7 @@ function showTab(name) {
   if (name === 'coach') renderChat();
   if (name === 'community') renderCommunity(); else cmStopPoll();
   if (name === 'recipes') renderRecipes();
+  if (name === 'videos') { renderVideoSheet(); vdLoad(); }
   if (name === 'exercise') renderExercise();
   if (name === 'supplements') renderSupps();
   if (name === 'train') { renderTrain(); syncWhoopWorkouts(); }
@@ -3924,7 +3923,7 @@ async function vdLoad() {
   } catch (e) { vd.err = e.message; }
   finally { vd.loading = false; }
   renderVideoCard();
-  if (!$('vdBg').classList.contains('hidden')) renderVideoSheet();
+  if (currentTab === 'videos') renderVideoSheet();
 }
 const vdPlayable = () => vd.videos.filter(v => v.youtubeId && !v.locked);
 const vdMonthNow = () => (vd.cohort && vd.cohort.start ? vd.cohort.month : pgMonth());
@@ -3962,7 +3961,7 @@ function renderVideoSheet() {
     ${months.map(([n, l]) => `<div class="pg-h">Month ${n}${n === m ? ' · now' : ''}</div><div class="vd-list">${l.map(v => vdRow(v, host)).join('')}</div>`).join('')}
     ${!vids.length ? `<div class="pg-sum" style="margin:6px 2px">${vd.loading ? 'Loading…' : 'Your videos will appear here as each month opens.'}</div>` : ''}`;
 }
-function openVideos() { $('vdBg').classList.remove('hidden'); renderVideoSheet(); vdLoad(); }
+function openVideos() { showTab('videos'); }
 function playVideo(v) {
   vdSeen.add(v.id); store.set('hl_vd_seen', [...vdSeen]);
   $('vdPlayTitle').textContent = v.title;
@@ -3970,7 +3969,7 @@ function playVideo(v) {
   $('vdPlayNote').textContent = v.note || '';
   $('vdPlayBg').classList.remove('hidden');
 }
-function closePlayer() { $('vdFrame').innerHTML = ''; $('vdPlayBg').classList.add('hidden'); renderVideoCard(); if (!$('vdBg').classList.contains('hidden')) renderVideoSheet(); }
+function closePlayer() { $('vdFrame').innerHTML = ''; $('vdPlayBg').classList.add('hidden'); renderVideoCard(); if (currentTab === 'videos') renderVideoSheet(); }
 async function vdSave(body) {
   try { await cmApi('/videos', { method:'POST', body }); await vdLoad(); }
   catch (e) { alert(e.message); }
@@ -3999,11 +3998,9 @@ $('vdCard').onclick = e => {
   const r = e.target.closest('[data-vd]'); if (!r) return;
   const v = vd.videos.find(x => x.id === r.dataset.vd); if (v && v.youtubeId) playVideo(v);
 };
-$('vdClose').onclick = () => $('vdBg').classList.add('hidden');
 $('vdPlayClose').onclick = closePlayer;
 $('vdPlayBg').onclick = e => { if (e.target === $('vdPlayBg')) closePlayer(); };
-$('vdBg').onclick = async e => {
-  if (e.target === $('vdBg')) return $('vdBg').classList.add('hidden');
+$('vdBody').onclick = async e => {
   if (e.target.closest('#vdAddCall')) return vdAddCall();
   if (e.target.closest('#vdStartSave')) {
     const v = $('vdStart').value; if (!v) return;
