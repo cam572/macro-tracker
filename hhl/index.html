@@ -1095,6 +1095,15 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
 .subnav .n { display:inline-block; min-width:16px; padding:0 4px; margin-left:5px; border-radius:99px; background:rgba(213,11,5,.12); color:var(--lime); font-size:11px; line-height:16px; text-align:center; }
 .subnav button.on .n { background:rgba(255,255,255,.25); color:#fff; }
 #rcSeg { display:none !important; }
+.mm { margin:0 0 12px; }
+.mm .mm-row { margin-bottom:6px; } .mm .mm-row b { color:var(--lime); }
+.pg-k2 { display:flex; justify-content:space-between; align-items:baseline; }
+.pg-k2 span:last-child { color:var(--muted); letter-spacing:.04em; }
+.pg-bar { margin:8px 0 2px; height:6px; }
+.pg-list { margin:6px 0 0; }
+.pg-alldone { padding:10px 0 4px; font-size:14px; color:var(--muted); }
+.pg-more { background:none; border:none; padding:8px 0; font-family:var(--FB); font-size:13px; font-weight:600; color:var(--muted); cursor:pointer; }
+#vdCard .vd-row { margin-top:8px; }
 #planBody .pg-tabs { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:2px; padding:3px; margin:0 0 14px; border-radius:12px; background:var(--s3); }
 #planBody .pg-tabs button { padding:7px 4px; border:none; border-radius:9px; background:none; font-size:12px; color:var(--muted); }
 #planBody .pg-tabs button.on { background:#fff; color:var(--text); box-shadow:0 1px 3px rgba(50,44,42,.15); }
@@ -2556,10 +2565,8 @@ function mmDay() { return Math.max(1, Math.floor((new Date(dateKey(new Date())) 
 function renderMM() {
   pgApplyTargets();
   const d = Math.min(mmDay(), MM_DAYS), month = Math.min(4, Math.ceil(d / 30)), week = Math.ceil(d / 7);
-  $('mmBanner').innerHTML = `<div class="mm-top"><span class="mm-wm" aria-label="Happy Healthy Lean">${MM_WORDMARK}</span><div class="mm-day">Metabolic Makeover<br>Day ${d} of ${MM_DAYS}</div></div>
-    <div class="mm-row"><span>Month ${month} · Week ${week}</span><span>${MM_DAYS - d} days to go</span></div>
-    <div class="mm-bar"><i style="width:${(d / MM_DAYS * 100).toFixed(1)}%"></i></div>
-    <div class="mm-months">${[1,2,3,4].map(m => `<span class="${m <= month ? 'on' : ''}">Month ${m}</span>`).join('')}</div>`;
+  $('mmBanner').innerHTML = `<div class="mm-row"><span><b>Day ${d}</b> of ${MM_DAYS} · Month ${month}, week ${week}</span><span>${MM_DAYS - d} to go</span></div>
+    <div class="mm-bar"><i style="width:${(d / MM_DAYS * 100).toFixed(1)}%"></i></div>`;
   renderProgram();
   renderVideoCard();
 }
@@ -3057,14 +3064,16 @@ const pgKey = d => 'hl_pg_' + d;
 const pgDone = d => store.get(pgKey(d), []);
 const pgCiteText = c => String(c || '').replace(/^MMWLC\s+/, '').replace(/ @ /, ' video · ');
 
+let pgAll = false;
 function renderProgram() {
   const p = pgPhase(); if (!p || !$('pgCard')) return;
   const items = p.daily_checklist || [], done = new Set(pgDone(dateKey(new Date())));
-  $('pgCard').innerHTML = `<div class="pg-k">This month · Dr. Heather's plan</div>
-    <div class="pg-t">${esc(p.title)}</div>
-    <div class="pg-list">${items.map((t, i) => `<button class="pg-item${done.has(i) ? ' on' : ''}" data-pg="${i}"><span class="pg-box"></span><span>${esc(t)}</span></button>`).join('')}</div>
+  const shown = items.map((t, i) => [t, i]).filter(([, i]) => pgAll || !done.has(i)).slice(0, pgAll ? 99 : 2);
+  $('pgCard').innerHTML = `<div class="pg-k pg-k2"><span>Today's checklist</span><span>${done.size} of ${items.length}</span></div>
+    <div class="mm-bar pg-bar"><i style="width:${items.length ? (done.size / items.length * 100).toFixed(1) : 0}%"></i></div>
+    <div class="pg-list">${shown.length ? shown.map(([t, i]) => `<button class="pg-item${done.has(i) ? ' on' : ''}" data-pg="${i}"><span class="pg-box"></span><span>${esc(t)}</span></button>`).join('') : '<div class="pg-alldone">All done for today. Nice work.</div>'}</div>
     ${pgModeHtml()}
-    <div class="pg-foot"><span class="pg-count">${done.size} of ${items.length} done today</span><button class="pg-open" id="pgOpen">Full plan ›</button></div>`;
+    <div class="pg-foot"><button class="pg-more" id="pgMore">${pgAll ? 'Show less' : items.length - done.size > 2 ? `Show all ${items.length}` : done.size ? 'Show done' : ''}</button><button class="pg-open" id="pgOpen">Month ${pgMonth()} plan ›</button></div>`;
   renderKetones();
 }
 function pgModeHtml() {
@@ -3104,6 +3113,7 @@ function renderProgramSheet() {
 $('pgCard').onclick = e => {
   const b = e.target.closest('[data-pg]'); if (b) return pgToggle(Number(b.dataset.pg));
   if (e.target.closest('#pgModeBtn')) { const k = 'hl_pgmode_' + dateKey(new Date()); store.set(k, pgMode() ? null : pgModeOffer()); pgApplyTargets(); renderToday(); return; }
+  if (e.target.closest('#pgMore')) { pgAll = !pgAll; return renderProgram(); }
   if (e.target.closest('#pgOpen')) openProgram();
 };
 $('mmBanner').onclick = () => openProgram();
@@ -3946,13 +3956,11 @@ function renderVideoCard() {
   const m = vdMonthNow(), list = vdPlayable();
   const now = list.filter(v => v.month === m || (v.kind === 'call' && v.month === m));
   const show = now.length ? now : list.slice(-3);
-  box.classList.toggle('hidden', !list.length && !vdIsHost());
+  const next = list.filter(v => !vdSeen.has(v.id));
+  box.classList.toggle('hidden', !next.length);
   if (box.classList.contains('hidden')) return;
   const left = now.filter(v => !vdSeen.has(v.id)).length;
-  box.innerHTML = `<div class="pg-k">Videos · Month ${m}</div>
-    <div class="pg-t">${now.length ? (left ? `${left} to watch this month` : 'All watched this month') : vdIsHost() ? 'No videos are live yet' : 'Your videos'}</div>
-    ${show.length ? `<div>${show.slice(0, 4).map(v => vdRow(v, false)).join('')}</div>` : '<div class="pg-sum">Add the YouTube links and set the start date in Videos.</div>'}
-    <div class="pg-foot"><span class="pg-count">${list.length} video${list.length === 1 ? '' : 's'} so far</span><button class="pg-open" id="vdOpen">All videos</button></div>`;
+  box.innerHTML = `<div class="pg-k pg-k2"><span>Up next · video</span><span>${next.length} to watch</span></div>${vdRow(next[0], false)}`;
 }
 function renderVideoSheet() {
   const host = vdIsHost(), m = vdMonthNow();
@@ -4051,6 +4059,8 @@ document.addEventListener('click', e => {
   if (id.startsWith('rc:')) { rcView = id.slice(3); if (currentTab === 'recipes') { renderRecipes(); window.scrollTo({ top:0 }); } else showTab('recipes'); }
   else showTab(id);
 });
+// Today's order: banner, checklist, food, next step, next video, ketones, then the glucose/weight tiles
+{ const T = $('tab-today'), at = $('fastView'); ['mmBanner', 'pgCard', 'todayHero', 'todayNext', 'vdCard', 'ketCard', 'todayTiles'].forEach(id => $(id) && T.insertBefore($(id), at)); }
 { const _rr = renderRecipes; renderRecipes = function () { const r = _rr.apply(this, arguments); if (currentTab === 'recipes') { navLast.food = 'recipes'; navRender(); } return r; }; }
 
 
