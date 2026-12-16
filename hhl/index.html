@@ -1033,6 +1033,27 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
 .ket-undo { background:none; border:none; padding:0; margin-top:6px; font-family:var(--FB); font-size:12px; color:var(--muted2); text-decoration:underline; }
 .pg-start input { flex:1; min-width:0; padding:8px 10px; border-radius:10px; border:1px solid var(--border2); background:var(--cream); font:inherit; font-size:16px; color:var(--text); }
 
+/* ═══════════════════════════════ VIDEOS (build_videos.py) */
+.vd-row { display:flex; gap:12px; align-items:center; width:100%; text-align:left; background:none; border:none; border-top:1px solid var(--border); padding:9px 0; font-family:var(--FB); color:var(--text); }
+.vd-row:first-child { border-top:none; }
+.vd-thumb { position:relative; flex-shrink:0; width:96px; aspect-ratio:16/9; border-radius:10px; overflow:hidden; background:var(--s2); }
+.vd-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+.vd-thumb::after { content:''; position:absolute; left:50%; top:50%; transform:translate(-40%,-50%); border-style:solid; border-width:8px 0 8px 13px; border-color:transparent transparent transparent #fff; filter:drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
+.vd-thumb.none::after { display:none; }
+.vd-txt { flex:1; min-width:0; }
+.vd-txt b { display:block; font-size:14.5px; font-weight:600; line-height:1.3; }
+.vd-txt span { font-size:12.5px; color:var(--muted); }
+.vd-seen .vd-txt b::after { content:' ✓'; color:var(--lime); }
+.vd-list { background:#fff; border-radius:16px; padding:4px 12px; margin-bottom:6px; }
+.vd-team { background:rgba(213,11,5,.06); border-radius:16px; padding:12px; margin-bottom:8px; font-size:13px; line-height:1.45; color:var(--muted); }
+.vd-team input { padding:8px 10px; border-radius:10px; border:1px solid var(--border2); background:#fff; font:inherit; font-size:16px; color:var(--text); }
+.vd-btn { padding:7px 12px; border-radius:99px; border:none; background:var(--lime); color:#fff; font-family:var(--FB); font-weight:700; font-size:12.5px; }
+.vd-btn.ghost { background:#fff; color:var(--lime); box-shadow:0 0 0 1px rgba(213,11,5,.3); }
+.vd-tag { display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:2px 7px; border-radius:99px; margin-left:4px; background:var(--s2); color:var(--muted); }
+.vd-tag.miss { background:rgba(213,11,5,.1); color:var(--lime); }
+.vd-frame { position:relative; width:100%; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#000; }
+.vd-frame iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+
 .gate { position:fixed; inset:0; z-index:9999; background:var(--cream, #FCF7F2); overflow-y:auto; display:flex; align-items:flex-start; justify-content:center; }
 .gate.hidden { display:none; }
 .gate-in { width:100%; max-width:420px; padding:calc(env(safe-area-inset-top) + 48px) 26px 40px; }
@@ -1068,6 +1089,7 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
     <div class="mm" id="mmBanner"></div>
     <div class="pg-card" id="pgCard"></div>
     <div class="pg-card ket-card hidden" id="ketCard"></div>
+    <div class="pg-card vd-card hidden" id="vdCard"></div>
     <div class="hero glass" id="todayHero"></div>
     <div class="tiles" id="todayTiles"></div>
     <button class="next-btn" id="todayNext"></button>
@@ -1340,6 +1362,20 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
   <div class="cm-sheet pg-sheet" role="dialog" aria-label="This month's plan">
     <div class="cm-sheet-top"><span style="width:52px"></span><b id="pgSheetTitle">This month</b><button class="cm-x" id="pgClose">Done</button></div>
     <div id="pgSheetBody"></div>
+  </div>
+</div>
+<!-- Program videos (build_videos.py) -->
+<div class="cm-sheet-bg hidden" id="vdBg">
+  <div class="cm-sheet pg-sheet" role="dialog" aria-label="Program videos">
+    <div class="cm-sheet-top"><span style="width:52px"></span><b>Videos</b><button class="cm-x" id="vdClose">Done</button></div>
+    <div id="vdBody"></div>
+  </div>
+</div>
+<div class="cm-sheet-bg hidden" id="vdPlayBg">
+  <div class="cm-sheet pg-sheet vd-play" role="dialog" aria-label="Video">
+    <div class="cm-sheet-top"><span style="width:52px"></span><b id="vdPlayTitle"></b><button class="cm-x" id="vdPlayClose">Done</button></div>
+    <div class="vd-frame" id="vdFrame"></div>
+    <div class="pg-why" id="vdPlayNote" style="margin:10px 2px 0"></div>
   </div>
 </div>
 <div class="gate hidden" id="gate">
@@ -2470,6 +2506,7 @@ function renderMM() {
     <div class="mm-bar"><i style="width:${(d / MM_DAYS * 100).toFixed(1)}%"></i></div>
     <div class="mm-months">${[1,2,3,4].map(m => `<span class="${m <= month ? 'on' : ''}">Month ${m}</span>`).join('')}</div>`;
   renderProgram();
+  renderVideoCard();
 }
 
 
@@ -3003,7 +3040,7 @@ function renderProgramSheet() {
   const visits = (p.from_visits || []).length ? `<div class="pg-h">From the group visits</div>${p.from_visits.map(pgRule).join('')}` : '';
   const faq = PROGRAM.faq.filter(f => f.phase === pgView);
   const faqHtml = faq.length ? `<div class="pg-h">Questions the group asked</div>${faq.map(f => `<div class="pg-rule"><div class="pg-q">${esc(f.q)}</div><div class="pg-why" style="color:var(--text)">${esc(f.a)}</div>${f.cite ? `<div class="pg-cite">${esc(pgCiteText(f.cite))}</div>` : ''}</div>`).join('')}` : '';
-  const start = pgView === 'intro' || pgView === cur ? `<div class="pg-h">Your start date</div><div class="pg-start"><span>Started</span><input type="date" id="pgStartIn" value="${esc(mmStart)}" max="${dateKey(new Date())}"></div>` : '';
+  const start = !(pgView === 'intro' || pgView === cur) ? '' : vd.cohort && vd.cohort.start ? `<div class="pg-h">Start date</div><div class="pg-start"><span>Day 1 was <b style="color:var(--text)">${esc(vdDate(vd.cohort.start))}</b>, set by the team for the whole group.</span></div>` : `<div class="pg-h">Your start date</div><div class="pg-start"><span>Started</span><input type="date" id="pgStartIn" value="${esc(mmStart)}" max="${dateKey(new Date())}"></div>`;
   $('pgSheetBody').innerHTML = `<div class="pg-tabs" id="pgTabs">${tabs}</div>
     <div class="pg-why" style="font-size:13.5px;margin:0 2px 4px">${esc(p.summary || '')}</div>
     ${p.carries_over ? `<div class="pg-why" style="margin:6px 2px 0"><b>Carries over:</b> ${esc(p.carries_over)}</div>` : ''}
@@ -3693,6 +3730,124 @@ ${faq}
 
 COMMON STRUGGLES IN THIS GROUP: ${PROGRAM.struggles.join('; ')}`;
 }
+
+
+/* ═══════════════════════════════ VIDEOS (build_videos.py) */
+// The server sends only what her cohort has unlocked; cached so the list shows offline.
+const vd = { cohort: store.get('hl_videos', {}).cohort || null, videos: store.get('hl_videos', {}).videos || [], loading: false, err: '' };
+const vdSeen = new Set(store.get('hl_vd_seen', []));
+const vdIsHost = () => !!cmMe().isHost;
+const vdThumb = id => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`;
+const vdDate = ymd => new Date(ymd + 'T12:00:00').toLocaleDateString(undefined, { month:'long', day:'numeric', year:'numeric' });
+async function vdLoad() {
+  if (!hlToken() || vd.loading) return;
+  vd.loading = true;
+  try {
+    const d = await cmApi('/videos');
+    vd.cohort = d.cohort; vd.videos = d.videos || []; vd.err = '';
+    store.set('hl_videos', { cohort: d.cohort, videos: vdIsHost() ? [] : vd.videos });
+    // The team's shared start date sets the app's month too (targets, recipes, plan).
+    if (d.cohort && d.cohort.start && d.cohort.start <= dateKey(new Date()) && d.cohort.start !== mmStart) {
+      mmStart = d.cohort.start; store.set('hl_challenge_start', mmStart);
+      if (currentTab === 'today') renderToday();
+    }
+  } catch (e) { vd.err = e.message; }
+  finally { vd.loading = false; }
+  renderVideoCard();
+  if (!$('vdBg').classList.contains('hidden')) renderVideoSheet();
+}
+const vdPlayable = () => vd.videos.filter(v => v.youtubeId && !v.locked);
+const vdMonthNow = () => (vd.cohort && vd.cohort.start ? vd.cohort.month : pgMonth());
+function vdRow(v, host) {
+  const sub = v.kind === 'call' ? `Group call · ${new Date(v.createdAt).toLocaleDateString(undefined, { month:'short', day:'numeric' })}` : `Month ${v.month}`;
+  const tags = host ? (v.missing ? '<span class="vd-tag miss">Needs link</span>' : '') + (v.locked ? `<span class="vd-tag">Opens Month ${v.month}</span>` : '') : '';
+  return `<button class="vd-row ${vdSeen.has(v.id) ? 'vd-seen' : ''}" data-vd="${esc(v.id)}"><span class="vd-thumb ${v.youtubeId ? '' : 'none'}">${v.youtubeId ? `<img src="${vdThumb(v.youtubeId)}" alt="" loading="lazy">` : ''}</span><span class="vd-txt"><b>${esc(v.title)}</b><span>${sub}${tags}</span></span></button>`;
+}
+function renderVideoCard() {
+  const box = $('vdCard'); if (!box) return;
+  if (!vd.tried && hlToken()) { vd.tried = true; setTimeout(vdLoad, 0); }
+  const m = vdMonthNow(), list = vdPlayable();
+  const now = list.filter(v => v.month === m || (v.kind === 'call' && v.month === m));
+  const show = now.length ? now : list.slice(-3);
+  box.classList.toggle('hidden', !list.length && !vdIsHost());
+  if (box.classList.contains('hidden')) return;
+  const left = now.filter(v => !vdSeen.has(v.id)).length;
+  box.innerHTML = `<div class="pg-k">Videos · Month ${m}</div>
+    <div class="pg-t">${now.length ? (left ? `${left} to watch this month` : 'All watched this month') : vdIsHost() ? 'No videos are live yet' : 'Your videos'}</div>
+    ${show.length ? `<div>${show.slice(0, 4).map(v => vdRow(v, false)).join('')}</div>` : '<div class="pg-sum">Add the YouTube links and set the start date in Videos.</div>'}
+    <div class="pg-foot"><span class="pg-count">${list.length} video${list.length === 1 ? '' : 's'} so far</span><button class="pg-open" id="vdOpen">All videos</button></div>`;
+}
+function renderVideoSheet() {
+  const host = vdIsHost(), m = vdMonthNow();
+  const vids = host ? vd.videos : vdPlayable();
+  const calls = vids.filter(v => v.kind === 'call').sort((a, b) => b.createdAt - a.createdAt);
+  const months = [1, 2, 3, 4].map(n => [n, vids.filter(v => v.kind === 'lesson' && v.month === n)]).filter(([, l]) => l.length);
+  const c = vd.cohort || {};
+  const team = !host ? '' : `<div class="vd-team"><b style="color:var(--text)">Team only.</b> Videos unlock for everyone on the same day: Month 2 on day 31, Month 3 on day 61, Month 4 on day 91. Members only see videos that have a link and whose month has started.
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span>Day 1</span><input type="date" id="vdStart" value="${esc(c.start || '')}"><button class="vd-btn" id="vdStartSave">Save</button></div>
+      <div style="margin-top:6px">${c.start ? (c.day >= 1 ? `Today is day ${c.day}, Month ${c.month}.` : `Starts ${esc(vdDate(c.start))}. Until then, Month 1 is open.`) : 'No start date yet, so only Month 1 is open.'}</div>
+      <div style="margin-top:10px"><button class="vd-btn" id="vdAddCall">Add a group call</button> <span style="font-size:12px">Tap any video below to play it or change its link.</span></div></div>`;
+  $('vdBody').innerHTML = `${vd.err ? `<div class="pg-why" style="margin:0 2px 8px">${esc(vd.err)}</div>` : ''}${team}
+    ${calls.length ? `<div class="pg-h">Group calls</div><div class="vd-list">${calls.map(v => vdRow(v, host)).join('')}</div>` : ''}
+    ${months.map(([n, l]) => `<div class="pg-h">Month ${n}${n === m ? ' · now' : ''}</div><div class="vd-list">${l.map(v => vdRow(v, host)).join('')}</div>`).join('')}
+    ${!vids.length ? `<div class="pg-sum" style="margin:6px 2px">${vd.loading ? 'Loading…' : 'Your videos will appear here as each month opens.'}</div>` : ''}`;
+}
+function openVideos() { $('vdBg').classList.remove('hidden'); renderVideoSheet(); vdLoad(); }
+function playVideo(v) {
+  vdSeen.add(v.id); store.set('hl_vd_seen', [...vdSeen]);
+  $('vdPlayTitle').textContent = v.title;
+  $('vdFrame').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.youtubeId)}?rel=0&modestbranding=1&playsinline=1&autoplay=1" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  $('vdPlayNote').textContent = v.note || '';
+  $('vdPlayBg').classList.remove('hidden');
+}
+function closePlayer() { $('vdFrame').innerHTML = ''; $('vdPlayBg').classList.add('hidden'); renderVideoCard(); if (!$('vdBg').classList.contains('hidden')) renderVideoSheet(); }
+async function vdSave(body) {
+  try { await cmApi('/videos', { method:'POST', body }); await vdLoad(); }
+  catch (e) { alert(e.message); }
+}
+function vdHostEdit(v) {
+  const act = v.youtubeId ? (confirm(`Play “${v.title}”?\n\nOK plays it. Cancel lets you change or remove its link.`) ? 'play' : 'edit') : 'edit';
+  if (act === 'play') return playVideo(v);
+  const link = prompt(`YouTube link for “${v.title}” (leave empty to remove it):`, v.youtubeId ? 'https://youtu.be/' + v.youtubeId : '');
+  if (link === null) return;
+  if (!link.trim()) {
+    if (confirm(v.kind === 'call' ? `Delete the call “${v.title}”?` : `Remove the link? Members won't see “${v.title}” until you add one.`))
+      cmApi('/videos/' + encodeURIComponent(v.id), { method:'DELETE' }).then(vdLoad).catch(e => alert(e.message));
+    return;
+  }
+  vdSave({ id: v.id, month: v.month, title: v.title, note: v.note, youtube: link.trim() });
+}
+function vdAddCall() {
+  const link = prompt('YouTube link for the group call (unlisted is fine):'); if (!link || !link.trim()) return;
+  const title = prompt('Title members will see:', `Group call · ${new Date().toLocaleDateString(undefined, { month:'long', day:'numeric' })}`); if (!title || !title.trim()) return;
+  const month = Number(prompt('Which month does it belong to? Members see it once that month opens. (1-4)', String(vdMonthNow())));
+  if (![1, 2, 3, 4].includes(month)) return alert('Please enter 1, 2, 3 or 4.');
+  vdSave({ title: title.trim(), month, youtube: link.trim() });
+}
+$('vdCard').onclick = e => {
+  if (e.target.closest('#vdOpen')) return openVideos();
+  const r = e.target.closest('[data-vd]'); if (!r) return;
+  const v = vd.videos.find(x => x.id === r.dataset.vd); if (v && v.youtubeId) playVideo(v);
+};
+$('vdClose').onclick = () => $('vdBg').classList.add('hidden');
+$('vdPlayClose').onclick = closePlayer;
+$('vdPlayBg').onclick = e => { if (e.target === $('vdPlayBg')) closePlayer(); };
+$('vdBg').onclick = async e => {
+  if (e.target === $('vdBg')) return $('vdBg').classList.add('hidden');
+  if (e.target.closest('#vdAddCall')) return vdAddCall();
+  if (e.target.closest('#vdStartSave')) {
+    const v = $('vdStart').value; if (!v) return;
+    if (!confirm(`Set Day 1 to ${vdDate(v)} for everyone? Videos, targets and recipes all follow this date.`)) return;
+    try { await cmApi('/cohort', { method:'POST', body:{ start: v } }); await vdLoad(); } catch (err) { alert(err.message); }
+    return;
+  }
+  const r = e.target.closest('[data-vd]'); if (!r) return;
+  const v = vd.videos.find(x => x.id === r.dataset.vd); if (!v) return;
+  if (vdIsHost()) return vdHostEdit(v);
+  if (v.youtubeId) playVideo(v);
+};
+// Refresh when the app opens and whenever it comes back to the front (a month may have opened).
+document.addEventListener('visibilitychange', () => { if (!document.hidden) vdLoad(); });
 
 
 /* ═══════════════════════════════ ONE-CODE ACCESS (build_access.py) */
