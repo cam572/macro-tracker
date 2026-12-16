@@ -1034,12 +1034,6 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
 .pg-start input { flex:1; min-width:0; padding:8px 10px; border-radius:10px; border:1px solid var(--border2); background:var(--cream); font:inherit; font-size:16px; color:var(--text); }
 
 /* ═══════════════════════════════ EXERCISE + SUPPLEMENTS (build_fitness.py) */
-@media (max-width: 520px) {
-  .tabbar { width:calc(100% - 12px); padding:0 2px; }
-  .tb { min-width:0 !important; flex:1 1 0; font-size:8.5px; letter-spacing:-.02em; }
-  .tb .ic { padding:6px 6px; }
-  .tb svg { width:20px; height:20px; }
-}
 .fx-big { display:flex; align-items:baseline; gap:8px; margin:4px 0 2px; }
 .fx-big b { font-family:var(--FD); font-size:40px; font-weight:400; line-height:1; color:var(--text); }
 .fx-big span { font-size:13.5px; color:var(--muted); }
@@ -1092,6 +1086,20 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
 .vd-frame { position:relative; width:100%; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#000; }
 .vd-frame iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
 
+/* ═══════════════════════════════ NAVIGATION (build_nav.py) */
+.subnav { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:-2px -16px 14px; padding:2px 16px; }
+.subnav::-webkit-scrollbar { display:none; }
+.subnav:empty { display:none; }
+.subnav button { flex-shrink:0; padding:8px 14px; border-radius:99px; border:1px solid var(--border2); background:#fff; font-family:var(--FB); font-size:13px; font-weight:600; color:var(--muted); cursor:pointer; }
+.subnav button.on { background:var(--lime); border-color:var(--lime); color:#fff; }
+.subnav .n { display:inline-block; min-width:16px; padding:0 4px; margin-left:5px; border-radius:99px; background:rgba(213,11,5,.12); color:var(--lime); font-size:11px; line-height:16px; text-align:center; }
+.subnav button.on .n { background:rgba(255,255,255,.25); color:#fff; }
+#rcSeg { display:none !important; }
+#planBody .pg-tabs { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:2px; padding:3px; margin:0 0 14px; border-radius:12px; background:var(--s3); }
+#planBody .pg-tabs button { padding:7px 4px; border:none; border-radius:9px; background:none; font-size:12px; color:var(--muted); }
+#planBody .pg-tabs button.on { background:#fff; color:var(--text); box-shadow:0 1px 3px rgba(50,44,42,.15); }
+.tb { min-width:58px !important; }
+
 .gate { position:fixed; inset:0; z-index:9999; background:var(--cream, #FCF7F2); overflow-y:auto; display:flex; align-items:flex-start; justify-content:center; }
 .gate.hidden { display:none; }
 .gate-in { width:100%; max-width:420px; padding:calc(env(safe-area-inset-top) + 48px) 26px 40px; }
@@ -1123,7 +1131,7 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
   </header>
 
   <!-- ═══════════ TODAY ═══════════ -->
-  <section class="tab-panel active" id="tab-today" data-tab="today">
+  <section class="tab-panel active" id="tab-today" data-tab="today"><div class="subnav" data-g="today"></div>
     <div class="mm" id="mmBanner"></div>
     <div class="pg-card" id="pgCard"></div>
     <div class="pg-card ket-card hidden" id="ketCard"></div>
@@ -1152,7 +1160,7 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
   </section>
 
   <!-- ═══════════ LOG ═══════════ -->
-  <section class="tab-panel" id="tab-log" data-tab="log">
+  <section class="tab-panel" id="tab-log" data-tab="log"><div class="subnav" data-g="food"></div>
     <div id="foodView">
       <div class="section-label first">Add food</div>
       <div class="card add-card collapsed" id="addCard">
@@ -1198,7 +1206,7 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
   </section>
 
   <!-- ═══════════ INSIGHTS ═══════════ -->
-  <section class="tab-panel" id="tab-insights" data-tab="insights">
+  <section class="tab-panel" id="tab-insights" data-tab="insights"><div class="subnav" data-g="today"></div>
     <div class="section-label first">Coach insights</div>
     <div class="eng-card glass" id="engCard"></div>
     <div class="section-label" id="readinessLbl">Recovery</div>
@@ -1237,7 +1245,7 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
   </section>
 
   <!-- ═══════════ RECIPES (The Last Diet) ═══════════ -->
-  <section class="tab-panel" id="tab-recipes" data-tab="recipes">
+  <section class="tab-panel" id="tab-recipes" data-tab="recipes"><div class="subnav" data-g="food"></div>
     <div id="rcList">
       <div class="rc-seg" id="rcSeg"><button data-v="recipes" class="on">Recipes</button><button data-v="grocery" id="rcGlSeg">Grocery list</button><button data-v="plans">Meal plans</button><button data-v="fruit">Fruit guide</button><button data-v="rules">The rules</button></div>
       <div id="rcBody"></div>
@@ -1269,12 +1277,13 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
   </section>
 
   <!-- ═══════════ EXERCISE (build_fitness.py) ═══════════ -->
-  <section class="tab-panel" id="tab-exercise" data-tab="exercise"><div id="exBody"></div></section>
+  <section class="tab-panel" id="tab-exercise" data-tab="exercise"><div class="subnav" data-g="program"></div><div id="exBody"></div></section>
   <!-- ═══════════ SUPPLEMENTS (build_fitness.py) ═══════════ -->
-  <section class="tab-panel" id="tab-supplements" data-tab="supplements"><div id="spBody"></div></section>
+  <section class="tab-panel" id="tab-supplements" data-tab="supplements"><div class="subnav" data-g="program"></div><div id="spBody"></div></section>
 
   <!-- ═══════════ VIDEOS (build_videos.py) ═══════════ -->
-  <section class="tab-panel" id="tab-videos" data-tab="videos"><div id="vdBody"></div></section>
+  <section class="tab-panel" id="tab-plan" data-tab="plan"><div class="subnav" data-g="program"></div><div id="planBody"></div></section>
+  <section class="tab-panel" id="tab-videos" data-tab="videos"><div class="subnav" data-g="program"></div><div id="vdBody"></div></section>
 
   <!-- ═══════════ SETTINGS ═══════════ -->
   <!-- ═══════════ SETUP ═══════════ -->
@@ -1300,8 +1309,8 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
         </div>
       </div>
       <div class="settings-field"><label>Goal weight (lb)</label><input class="input-field" id="sGoalW" type="number" inputmode="numeric" placeholder="e.g. 140"><div class="pg-auto-note">Dr. Heather sets protein from your goal weight: 0.75–1 g per pound.</div></div>
-      <div class="settings-field"><label>Anthropic API key</label><input class="input-field" id="sKey" type="password" placeholder="sk-ant-..." autocomplete="off" style="font-family:var(--FM);font-size:12px;"></div>
-      <div class="settings-section-sub" style="margin:0;">Stored only in this browser. Get one at console.anthropic.com → API Keys.</div>
+      <div class="settings-field hidden"><label>Anthropic API key</label><input class="input-field" id="sKey" type="password" placeholder="sk-ant-..." autocomplete="off" style="font-family:var(--FM);font-size:12px;"></div>
+      <div class="settings-section-sub hidden" style="margin:0;">Stored only in this browser.</div>
     </div>
 
     <div class="settings-section" data-sec="schedule">
@@ -1435,13 +1444,9 @@ h1, h2, h3, .sheet-title, .hero-title { font-family:var(--FD); font-variation-se
 </div>
 <nav class="tabbar" id="tabbar">
   <button class="tb on" data-go="today" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>Today</button>
-  <button class="tb" data-go="log" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>Log</button>
-  <button class="tb" data-go="exercise" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 3 2v5"/><path d="M6 12l3-4 4 1 3 3 3 1"/><path d="M10 15l-1-4"/></svg></span>Exercise</button>
-  <button class="tb" data-go="supplements" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-45 12 12.5)"/><path d="M9.5 10l5 5"/></svg></span>Supps</button>
-  <button class="tb" data-go="videos" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg></span>Videos</button>
+  <button class="tb" data-go="food" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2v20M4 2v6a3 3 0 0 0 6 0V2"/><path d="M17 22V2c-2.5 1.5-4 4.5-4 8 0 2 1 3 4 3"/></svg></span>Food</button>
+  <button class="tb" data-go="program" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="17" rx="2.5"/><path d="M9 2.5v3M15 2.5v3M8 11l2.2 2.2L16 9M8 17h8"/></svg></span>Program</button>
   <button class="tb" data-go="community" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.1c2.6.3 4.5 2.6 4.5 5.4"/></svg></span>Community</button>
-  <button class="tb" data-go="insights" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span>Insights</button>
-  <button class="tb" data-go="recipes" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M6 21h13M9 7h6M9 11h4"/></svg></span>Recipes</button>
   <button class="tb" data-go="coach" style="--c:#D50B05"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>Coach</button>
 </nav>
 
@@ -2445,10 +2450,10 @@ function renderTodaySummary(sch, t, T, fasting, eatenSlots) {
     }
   }
   $('todayTiles').innerHTML =
-    tile('recovery', 'Recovery', '#D50B05', rec?.score ?? null, '%', rec ? recNote : whoopConnected ? 'Waiting for your next recovery' : 'Connect Whoop in Settings') +
+    (whoopConnected ? tile('recovery', 'Recovery', '#D50B05', rec?.score ?? null, '%', rec ? recNote : whoopConnected ? 'Waiting for your next recovery' : 'Connect Whoop in Settings') : '') +
     tile('glucose', 'Glucose', '#003F69', gl?.v ?? null, ' mg/dL', gl ? (() => { const m = Math.round((Date.now() - gl.t * 1000) / 60000); return `${TREND[gl.trend] || ''} ${m < 1 ? 'Just now' : m + ' min ago'}`; })() : 'Connect Libre 3 in Settings', spark) +
     tile('weight', 'Weight', '#E36A4A', lastW ? (lastW.kg * LB).toFixed(1) : null, ' lb', tr.change != null ? `${tr.change > 0 ? '↑' : '↓'} ${Math.abs(tr.change * LB).toFixed(1)} vs last week` : tr.avg7 != null ? `7-day avg ${(tr.avg7 * LB).toFixed(1)}` : 'Weigh in to start a trend') +
-    tile('sleep', 'Sleep', '#6C93B5', sl?.hours ?? null, ' h', sl ? `of ${sl.needHours ?? '—'}h needed${w.stale ? ` · ${lastDay}` : ''}` : whoopConnected ? 'Waiting for tonight\u2019s sleep' : 'Connect Whoop in Settings');
+    (whoopConnected ? tile('sleep', 'Sleep', '#6C93B5', sl?.hours ?? null, ' h', sl ? `of ${sl.needHours ?? '—'}h needed${w.stale ? ` · ${lastDay}` : ''}` : whoopConnected ? 'Waiting for tonight\u2019s sleep' : 'Connect Whoop in Settings') : '');
 
   // Next up
   const nextSlot = sch.slots.findIndex((_, i) => !eatenSlots.has(i));
@@ -2484,8 +2489,10 @@ document.addEventListener('focusout', () => setTimeout(() => { if (!isTypingFiel
 let currentTab = 'today', lastMainTab = 'today';
 const TAB_THEME = { today:'', log:'sky', train:'orange', insights:'viola', coach:'giallo', settings:'' };
 function applyTheme() { document.body.dataset.theme = TAB_THEME[currentTab] || ''; }
-const TAB_TITLES = { train:['Train', 'Strain, lifting and strength'], log:['Log', ''], insights:['Insights', 'Recovery, glucose, body and trends'], coach:['Coach', ''], videos:['Videos', "Dr. Heather's lessons and the group calls"], exercise:['Exercise', "Dr. Heather's plan for this month"], supplements:['Supplements', "What to take, and when"], community:['Community', 'Share, ask and cheer each other on'], recipes:['Recipes', 'From The Last Diet by Happy Healthy Lean'], settings:['Settings', 'Profile, schedule, connections and labs'] };
+const TAB_TITLES = { plan:['Your plan', "Dr. Heather's program, month by month"], train:['Train', 'Strain, lifting and strength'], log:['Food', ''], insights:['Progress', 'Weight, body and your report'], coach:['Coach', ''], videos:['Videos', "Dr. Heather's lessons and the group calls"], exercise:['Exercise', "Dr. Heather's plan for this month"], supplements:['Supplements', "What to take, and when"], community:['Community', 'Share, ask and cheer each other on'], recipes:['Food', 'Only what fits this month of the program'], settings:['Settings', 'Profile, schedule, connections and labs'] };
 function showTab(name) {
+  if (NAV_GROUPS[name] && name !== 'today') name = navLast[name];
+  { const g = navGroupOf(name); if (NAV_GROUPS[g]) navLast[g] = name; }
   if (name !== 'coach' && typeof talk !== 'undefined' && talk.on) stopTalk();
   currentTab = name;
   if (name !== 'settings') lastMainTab = name;
@@ -2494,7 +2501,7 @@ function showTab(name) {
     p.classList.toggle('active', on);
     if (p.id === 'setup') p.classList.toggle('hidden', !on);
   });
-  document.querySelectorAll('#tabbar .tb').forEach(b => b.classList.toggle('on', b.dataset.go === name));
+  document.querySelectorAll('#tabbar .tb').forEach(b => b.classList.toggle('on', b.dataset.go === navGroupOf(name)));
   $('setupToggle').classList.toggle('close', name === 'settings');
   $('setupToggle').textContent = name === 'settings' ? '✕' : (S.name || 'C').trim().charAt(0).toUpperCase();
   applyTheme();
@@ -2504,6 +2511,8 @@ function showTab(name) {
   if (name === 'coach') renderChat();
   if (name === 'community') renderCommunity(); else cmStopPoll();
   if (name === 'recipes') renderRecipes();
+  if (name === 'plan') { if (!pgView) pgView = 'month' + pgMonth(); renderProgramSheet(); }
+  navRender();
   if (name === 'videos') { renderVideoSheet(); vdLoad(); }
   if (name === 'exercise') renderExercise();
   if (name === 'supplements') renderSupps();
@@ -3053,10 +3062,9 @@ function renderProgram() {
   const items = p.daily_checklist || [], done = new Set(pgDone(dateKey(new Date())));
   $('pgCard').innerHTML = `<div class="pg-k">This month · Dr. Heather's plan</div>
     <div class="pg-t">${esc(p.title)}</div>
-    <div class="pg-sum">${esc(p.summary || '')}</div>
     <div class="pg-list">${items.map((t, i) => `<button class="pg-item${done.has(i) ? ' on' : ''}" data-pg="${i}"><span class="pg-box"></span><span>${esc(t)}</span></button>`).join('')}</div>
     ${pgModeHtml()}
-    <div class="pg-foot"><span class="pg-count">${done.size} of ${items.length} done today</span><button class="pg-open" id="pgOpen">See the full plan</button></div>`;
+    <div class="pg-foot"><span class="pg-count">${done.size} of ${items.length} done today</span><button class="pg-open" id="pgOpen">Full plan ›</button></div>`;
   renderKetones();
 }
 function pgModeHtml() {
@@ -3076,7 +3084,7 @@ function pgRule(r) {
 }
 function openProgram(view) {
   pgView = view || 'month' + pgMonth();
-  $('pgBg').classList.remove('hidden'); renderProgramSheet();
+  showTab('plan');
 }
 function renderProgramSheet() {
   const p = PG_BY[pgView] || pgPhase(), cur = 'month' + pgMonth();
@@ -3087,9 +3095,8 @@ function renderProgramSheet() {
   const faq = PROGRAM.faq.filter(f => f.phase === pgView);
   const faqHtml = faq.length ? `<div class="pg-h">Questions the group asked</div>${faq.map(f => `<div class="pg-rule"><div class="pg-q">${esc(f.q)}</div><div class="pg-why" style="color:var(--text)">${esc(f.a)}</div>${f.cite ? `<div class="pg-cite">${esc(pgCiteText(f.cite))}</div>` : ''}</div>`).join('')}` : '';
   const start = !(pgView === 'intro' || pgView === cur) ? '' : vd.cohort && vd.cohort.start ? `<div class="pg-h">Start date</div><div class="pg-start"><span>Day 1 was <b style="color:var(--text)">${esc(vdDate(vd.cohort.start))}</b>, set by the team for the whole group.</span></div>` : `<div class="pg-h">Your start date</div><div class="pg-start"><span>Started</span><input type="date" id="pgStartIn" value="${esc(mmStart)}" max="${dateKey(new Date())}"></div>`;
-  $('pgSheetBody').innerHTML = `<div class="pg-tabs" id="pgTabs">${tabs}</div>
+  $('planBody').innerHTML = `<div class="pg-tabs" id="pgTabs">${tabs}</div>
     <div class="pg-why" style="font-size:13.5px;margin:0 2px 4px">${esc(p.summary || '')}</div>
-    ${p.carries_over ? `<div class="pg-why" style="margin:6px 2px 0"><b>Carries over:</b> ${esc(p.carries_over)}</div>` : ''}
     ${pillars}${visits}${faqHtml}${start}`;
   const si = $('pgStartIn');
   if (si) si.onchange = () => { if (/^\d{4}-\d{2}-\d{2}$/.test(si.value) && si.value <= dateKey(new Date())) { mmStart = si.value; store.set('hl_challenge_start', mmStart); renderMM(); renderProgramSheet(); } };
@@ -3101,6 +3108,7 @@ $('pgCard').onclick = e => {
 };
 $('mmBanner').onclick = () => openProgram();
 $('pgClose').onclick = () => $('pgBg').classList.add('hidden');
+$('planBody').onclick = e => { const t = e.target.closest('[data-pv]'); if (t) { pgView = t.dataset.pv; renderProgramSheet(); } };
 $('pgBg').onclick = e => {
   if (e.target === $('pgBg')) return $('pgBg').classList.add('hidden');
   const t = e.target.closest('[data-pv]'); if (t) { pgView = t.dataset.pv; renderProgramSheet(); $('pgBg').querySelector('.cm-sheet').scrollTop = 0; }
@@ -4015,6 +4023,35 @@ $('vdBody').onclick = async e => {
 };
 // Refresh when the app opens and whenever it comes back to the front (a month may have opened).
 document.addEventListener('visibilitychange', () => { if (!document.hidden) vdLoad(); });
+
+
+/* ═══════════════════════════════ NAVIGATION (build_nav.py) */
+const NAV_GROUPS = { today:['today', 'insights'], food:['log', 'recipes'], program:['plan', 'videos', 'exercise', 'supplements'] };
+const navLast = { food:'log', program:'plan' };
+const navGroupOf = n => Object.keys(NAV_GROUPS).find(g => NAV_GROUPS[g].includes(n)) || n;
+function navItems(g) {
+  if (g === 'today') return [['today', 'Today'], ['insights', 'Progress']];
+  if (g === 'program') return [['plan', 'Plan'], ['videos', 'Videos'], ['exercise', 'Exercise'], ['supplements', 'Supplements']];
+  const left = typeof glist !== 'undefined' && glist ? glist.items.filter(i => !i.done).length : 0;
+  return [['log', 'Log'], ['rc:recipes', 'Recipes'], ...(typeof mpWeeks === 'function' && mpWeeks().length ? [['rc:plans', 'Meal plans']] : []),
+    ['rc:grocery', `Grocery${left ? `<span class="n">${left}</span>` : ''}`], ['rc:fruit', 'Fruit guide'], ['rc:rules', 'The rules']];
+}
+function navOn(id) { return id.startsWith('rc:') ? currentTab === 'recipes' && rcView === id.slice(3) : currentTab === id; }
+function navRender() {
+  const g = navGroupOf(currentTab);
+  document.querySelectorAll('.subnav').forEach(el => {
+    if (el.dataset.g !== g || !el.closest('.tab-panel.active')) return;
+    el.innerHTML = navItems(g).map(([id, label]) => `<button data-nav="${id}" class="${navOn(id) ? 'on' : ''}">${label}</button>`).join('');
+    const on = el.querySelector('.on'); if (on) on.scrollIntoView({ block:'nearest', inline:'nearest' });
+  });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.subnav [data-nav]'); if (!b) return;
+  const id = b.dataset.nav;
+  if (id.startsWith('rc:')) { rcView = id.slice(3); if (currentTab === 'recipes') { renderRecipes(); window.scrollTo({ top:0 }); } else showTab('recipes'); }
+  else showTab(id);
+});
+{ const _rr = renderRecipes; renderRecipes = function () { const r = _rr.apply(this, arguments); if (currentTab === 'recipes') { navLast.food = 'recipes'; navRender(); } return r; }; }
 
 
 /* ═══════════════════════════════ ONE-CODE ACCESS (build_access.py) */
