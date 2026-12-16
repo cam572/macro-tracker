@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>ROF dashboard</title>
+<meta charset="utf-8">
+<base target="_top">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  .viz-root {
+    --page: #FCF7F2; --surface: #ffffff; --line: #e9e2da; --track: #dfe7ee;
+    --text: #322C2A; --text-2: #6f6661; --brand: #D50B05; --series: #003F69;
+    --good: #0a7d1c; --bad: #c22f30;
+    --o-acc: #008a17; --o-ref: #ec4647; --o-pen: #f2a600; --o-exc: #257de0;
+    --o-nf: #f47230; --o-na: #6a4ce2; --o-nac: #ee7fac;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #FCF7F2; }
+  .viz-root { font: 14px/1.4 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--text);
+    background: var(--page); min-height: 100vh; padding: 20px 24px 40px; }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+  h1, h2, .serif { font-family: Lora, Georgia, serif; font-weight: 600; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 16px; }
+  h1 { font-size: 24px; margin: 0; flex: 1 1 260px; }
+  h1 span { color: var(--brand); }
+  h2 { font-size: 16px; margin: 0 0 2px; }
+  .sub { color: var(--text-2); font-size: 12.5px; margin: 0 0 12px; }
+  select, button { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 10px; cursor: pointer; }
+  button:hover, select:hover { border-color: #c9bfb5; }
+  :focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
+  .nav { display: flex; gap: 6px; align-items: center; }
+  .nav .when { min-width: 150px; text-align: center; font-weight: 600; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+    text-align: left; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; width: 100%; }
+  .card[aria-pressed="true"] { border-color: var(--series); box-shadow: 0 0 0 1px var(--series); }
+  .card .k { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); }
+  .card .lbl { font-size: 12.5px; color: var(--text-2); }
+  .card .big { font-size: 34px; font-weight: 600; line-height: 1.15; margin-top: 6px; }
+  .card .big small { font-size: 13px; font-weight: 400; color: var(--text-2); margin-left: 6px; }
+  .meter { position: relative; height: 8px; border-radius: 4px; background: var(--track); margin: 8px 0 10px; }
+  .meter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--series); }
+  .meter b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }
+  .row2 { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+  .row2 + .row2 { margin-top: 3px; }
+  .row2 span:first-child { color: var(--text-2); }
+  .flag { font-weight: 600; white-space: nowrap; }
+  .flag.good { color: var(--good); } .flag.bad { color: var(--bad); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .stack { display: grid; gap: 12px; align-content: start; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg text { font: 11px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: var(--text-2); }
+  svg text.v { fill: var(--text); font-weight: 600; }
+  .ct { font-size: 12.5px; font-weight: 600; margin: 10px 0 4px; }
+  .lb { display: grid; grid-template-columns: max-content 1fr max-content; gap: 7px 12px; align-items: center; }
+  .lb button { display: contents; }
+  .lb .row { display: contents; cursor: pointer; }
+  .lb .nm { font-weight: 500; }
+  .lb .me .nm { font-weight: 700; }
+  .lb .me .nm::before { content: "\25B8  "; color: var(--brand); }
+  .lb .bar { position: relative; height: 14px; }
+  .lb .bar i { position: absolute; left: 0; top: 2px; height: 10px; background: var(--series); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .lb .bar b { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--text-2); }
+  .lb .val { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lb .val small { color: var(--text-2); font-size: 12px; }
+  .goalkey { font-size: 12px; color: var(--text-2); margin-top: 10px; }
+  .mix { display: flex; gap: 2px; height: 22px; margin: 4px 0 12px; }
+  .mix i { border-radius: 3px; min-width: 3px; }
+  .legend { display: grid; grid-template-columns: max-content 1fr max-content max-content; gap: 5px 10px; align-items: center; font-size: 13px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; display: block; }
+  .legend .n, .legend .p { text-align: right; font-variant-numeric: tabular-nums; }
+  .legend .p { color: var(--text-2); }
+  ul.flags { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  ul.flags li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; }
+  ul.flags .ic { font-weight: 700; }
+  ul.flags .bad .ic { color: var(--bad); } ul.flags .good .ic { color: var(--good); }
+  ul.flags small { color: var(--text-2); display: block; }
+  #tip { position: fixed; z-index: 9; pointer-events: none; background: #322C2A; color: #fff; font-size: 12px;
+    padding: 6px 9px; border-radius: 6px; white-space: pre-line; display: none; max-width: 240px; }
+  .empty { background: var(--surface); border: 1px dashed #cfc5ba; border-radius: 12px; padding: 14px 18px; margin-bottom: 14px; }
+  .foot { color: var(--text-2); font-size: 12px; margin-top: 14px; }
+  [data-tip] { cursor: default; }
+  .gate { max-width: 380px; margin: 8vh auto 0; }
+  .gate input { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid #cfc5ba; border-radius: 8px; margin: 10px 0; }
+  .gate button { background: var(--series); color: #fff; border-color: var(--series); width: 100%; padding: 10px; }
+  .gate .err { color: var(--bad); font-weight: 600; min-height: 1.4em; margin: 8px 0 0; }
+  #out { margin-left: 10px; background: none; border: 0; padding: 0; color: var(--text-2); text-decoration: underline; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+  <header>
+    <h1>Sales team <span>ROF dashboard</span></h1>
+    <label>Show <select id="who" aria-label="Whose numbers to show"></select></label>
+    <div class="nav">
+      <button id="prev" aria-label="Earlier">&lsaquo;</button>
+      <div class="when" id="when"></div>
+      <button id="next" aria-label="Later">&rsaquo;</button>
+      <button id="now">Today</button>
+    </div>
+  </header>
+  <div id="app"><p class="sub">Loading the numbers from the ROF sheet&hellip;</p></div>
+  <div class="foot" id="foot"></div>
+</div></div>
+<div id="tip"></div>
+
+<script>var MANAGER = false; var API = "https://script.google.com/macros/s/AKfycbx3yf6Za8iitgP2ymcjO1UPD7nwBwKsxlUXEiNB9XpsYTK08CgtSRJXMsfKKej3WJ2w6A/exec";</script>
+<script>
+var D, S = { aa: -1, gran: 'week', anchor: 0 }, DAY = 864e5, MIN_N = 8, PENDING_DAYS = 14;
+var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+var DOW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+var SEG = [['Accepted','--o-acc'],['Refunded','--o-ref'],['Pending','--o-pen'],['Excuse','--o-exc'],
+           ['Non-Financeable','--o-nf'],['Not Accepted','--o-na'],['Not Accepted CLINICALLY','--o-nac']];
+var iA, iR, iP, END, TODAY;
+
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function dt(i) { return new Date(Date.UTC(D.year, 0, 1) + i * DAY); }
+function ix(m, d) { return Math.round((Date.UTC(D.year, m, d) - Date.UTC(D.year, 0, 1)) / DAY); }
+function md(i) { var d = dt(i); return MON[d.getUTCMonth()] + ' ' + d.getUTCDate(); }
+function dow(i) { return (dt(i).getUTCDay() + 6) % 7; }
+function pct(x) { return x == null ? '\u2013' : Math.round(x * 100) + '%'; }
+
+/* A range is [first day, last day]. A month range also carries .m: rows count in the month of the
+   tab they sit on (as the STATS tabs do), with out-of-month dates pulled to the month's edge. */
+function monthRange(m) { var r = [ix(m, 1), ix(m + 1, 0)]; r.m = m; r.clo = r[0]; r.chi = r[1]; return r; }
+function range(g, a) {
+  if (g === 'day') return [a, a];
+  if (g === 'week') { var s = a - dow(a); return [Math.max(0, s), Math.min(END, s + 6)]; }
+  if (g === 'month') return monthRange(dt(a).getUTCMonth());
+  return [0, END];
+}
+function inRange(x, q) {
+  var d = x[0];
+  if (q.m != null) { if (x[4] !== q.m) return false; d = Math.min(Math.max(d, q.clo), q.chi); }
+  return d >= q[0] && d <= q[1];
+}
+function step(g, a, dir) {
+  if (g === 'day') return a + dir;
+  if (g === 'week') return a + 7 * dir;
+  if (g === 'month') { var m = dt(a).getUTCMonth() + dir; return m < 0 || m > 11 ? a : ix(m, 1); }
+  return a;
+}
+function sum(q, aa) {
+  var c = [0,0,0,0,0,0,0], n = 0;
+  D.rows.forEach(function (r) {
+    if (!inRange(r, q) || (aa >= 0 && r[1] !== aa)) return;
+    c[r[2]] += r[3]; n += r[3];
+  });
+  var won = c[iA] + c[iR];
+  return { c: c, n: n, acc: c[iA], won: won, close: n ? won / n : null, remorse: won ? c[iR] / won : null };
+}
+function byAA(q) {
+  var out = D.aas.map(function () { return { c: [0,0,0,0,0,0,0], n: 0 }; });
+  D.rows.forEach(function (r) { if (inRange(r, q)) { out[r[1]].c[r[2]] += r[3]; out[r[1]].n += r[3]; } });
+  return out.map(function (o, i) {
+    var won = o.c[iA] + o.c[iR];
+    return { i: i, name: D.aas[i], n: o.n, acc: o.c[iA], won: won, close: o.n ? won / o.n : null };
+  }).filter(function (o) { return o.n > 0; })
+    .sort(function (a, b) { return b.close - a.close || b.n - a.n; });
+}
+function workdays(lo, hi) { var k = 0; for (var i = lo; i <= Math.min(hi, TODAY); i++) if (dow(i) < 5) k++; return k; }
+function label(g, r) {
+  if (g === 'day') return DOW[dow(r[0])] + ', ' + md(r[0]);
+  if (g === 'week') return md(r[0]) + ' \u2013 ' + (dt(r[0]).getUTCMonth() === dt(r[1]).getUTCMonth() ? dt(r[1]).getUTCDate() : md(r[1]));
+  if (g === 'month') return MONTHS[dt(r[0]).getUTCMonth()];
+  return D.year + (TODAY >= 0 && TODAY < END ? ' year to date' : '');
+}
+function buckets(g, a) {
+  var r, out = [], i;
+  if (g === 'year') { for (i = 0; i < 12; i++) out.push({ l: MON[i], r: monthRange(i) }); return out; }
+  if (g === 'month') {
+    r = range('month', a); i = r[0];
+    while (i <= r[1]) { var e = Math.min(r[1], i + 6 - dow(i)), q = [i, e]; q.m = r.m; q.clo = r.clo; q.chi = r.chi; out.push({ l: md(i), r: q }); i = e + 1; }
+    return out;
+  }
+  r = range('week', a);
+  for (i = r[0]; i <= r[1]; i++) out.push({ l: DOW[dow(i)] + ' ' + dt(i).getUTCDate(), r: [i, i] });
+  return out;
+}
+
+/* ---------------------------------------------------------------- charts */
+function columns(bk, sel) {
+  var W = 560, H = 150, L = 30, B = 22, T = 14, pw = W - L - 6, ph = H - T - B;
+  var max = Math.max.apply(null, bk.map(function (b) { return b.s.n; }).concat([4]));
+  var any = bk.some(sel), top = Math.ceil(max / 4) * 4, bw = Math.min(24, pw / bk.length - 6), s = '';
+  [0, top / 2, top].forEach(function (t) {
+    var y = T + ph - ph * t / top;
+    s += '<line x1="' + L + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + t + '</text>';
+  });
+  bk.forEach(function (b, k) {
+    var cx = L + pw * (k + .5) / bk.length, h = ph * b.s.n / top, y = T + ph - h, x = cx - bw / 2, r = Math.min(4, h);
+    if (b.s.n) s += '<path d="M' + x + ' ' + (T + ph) + 'V' + (y + r) + 'q0 -' + r + ' ' + r + ' -' + r + 'h' + (bw - 2 * r) + 'q' + r + ' 0 ' + r + ' ' + r + 'V' + (T + ph) + 'z" fill="var(--series)" opacity="' + (!any || sel(b) ? 1 : .5) + '"/>';
+    if (b.s.n && (bk.length <= 7 || sel(b))) s += '<text class="v" x="' + cx + '" y="' + (y - 4) + '" text-anchor="middle">' + b.s.n + '</text>';
+    s += '<text x="' + cx + '" y="' + (H - 6) + '" text-anchor="middle"' + (sel(b) ? ' class="v"' : '') + '>' + esc(b.l) + '</text>';
+    s += '<rect x="' + (cx - pw / bk.length / 2) + '" y="' + T + '" width="' + pw / bk.length + '" height="' + (ph + B) + '" fill="transparent" data-tip="' + esc(tipFor(b)) + '"/>';
+  });
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="ROFs per period">' + s + '</svg>';
+}
+function tipFor(b) {
+  return b.l + '\n' + b.s.n + ' ROFs \u00b7 ' + b.s.acc + ' accepted' + (b.s.n ? '\nClose rate ' + pct(b.s.close) : '');
+}
+function line(bk, sel) {
+  var W = 560, H = 150, L = 30, B = 22, T = 14, pw = W - L - 6, ph = H - T - B, s = '', d = '', pen = false, pts = '';
+  var yy = function (v) { return T + ph - ph * v; };
+  [0, .5, 1].forEach(function (t) {
+    s += '<line x1="' + L + '" x2="' + W + '" y1="' + yy(t) + '" y2="' + yy(t) + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (yy(t) + 4) + '" text-anchor="end">' + t * 100 + '%</text>';
+  });
+  var gy = yy(D.goals.close);
+  s += '<line x1="' + L + '" x2="' + W + '" y1="' + gy + '" y2="' + gy + '" stroke="var(--text-2)"/><text x="' + W + '" y="' + (gy - 4) + '" text-anchor="end">Goal ' + pct(D.goals.close) + '</text>';
+  bk.forEach(function (b, k) {
+    var cx = L + pw * (k + .5) / bk.length;
+    if (b.s.n) {
+      var y = yy(b.s.close);
+      d += (pen ? 'L' : 'M') + cx + ' ' + y; pen = true;
+      pts += '<circle cx="' + cx + '" cy="' + y + '" r="' + (sel(b) ? 5 : 4) + '" fill="var(--series)" stroke="var(--surface)" stroke-width="2"/>';
+      if (sel(b)) pts += '<text class="v" x="' + cx + '" y="' + (y - 10) + '" text-anchor="middle">' + pct(b.s.close) + '</text>';
+    } else pen = false;
+    pts += '<text x="' + cx + '" y="' + (H - 6) + '" text-anchor="middle"' + (sel(b) ? ' class="v"' : '') + '>' + esc(b.l) + '</text>';
+    pts += '<rect x="' + (cx - pw / bk.length / 2) + '" y="' + T + '" width="' + pw / bk.length + '" height="' + (ph + B) + '" fill="transparent" data-tip="' + esc(tipFor(b)) + '"/>';
+  });
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Close rate per period">' + s +
+    '<path d="' + d + '" fill="none" stroke="var(--series)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' + pts + '</svg>';
+}
+
+/* ---------------------------------------------------------------- render */
+function goalFlag(v, goal, lowerIsBetter, n) {
+  if (v == null || n < MIN_N) return '';
+  var ok = lowerIsBetter ? v <= goal : v >= goal;
+  return '<span class="flag ' + (ok ? 'good' : 'bad') + '">' + (ok ? '\u2713 on goal' : (lowerIsBetter ? '\u25b2 over ' : '\u25bc under ') + (lowerIsBetter ? pct(goal) : 'goal')) + '</span>';
+}
+function card(g) {
+  var r = range(g, S.anchor), s = sum(r, S.aa), p = null, a2 = step(g, S.anchor, -1);
+  if (g !== 'year' && a2 !== S.anchor && a2 >= 0) { var r2 = range(g, a2); p = sum(r2, S.aa); }
+  var names = { day: S.anchor === TODAY ? 'Today' : 'Day', week: 'Week', month: 'Month', year: 'Year' };
+  var delta = '';
+  if (p && p.close != null && s.close != null) {
+    var dd = Math.round((s.close - p.close) * 100);
+    delta = (dd > 0 ? '+' : '') + dd + ' pts vs the ' + g + ' before';
+  }
+  var vol = '';
+  if (S.aa < 0 && (g === 'day' || g === 'week')) {
+    var lo = g === 'day' ? D.goals.dayLo : D.goals.weekLo, hi = g === 'day' ? D.goals.dayHi : D.goals.weekHi;
+    vol = '<div class="row2"><span>Team goal</span><span>' + lo + '\u2013' + hi + ' ROFs' + (r[1] < TODAY && s.n < lo ? ' <span class="flag bad">\u25bc ' + (lo - s.n) + ' short</span>' : '') + '</span></div>';
+  } else if (S.aa < 0) {
+    var wd = workdays(r[0], r[1]);
+    vol = '<div class="row2"><span>Per working day</span><span>' + (wd ? (s.n / wd).toFixed(1) : '\u2013') + ' <span style="color:var(--text-2)">goal ' + D.goals.dayLo + '\u2013' + D.goals.dayHi + '</span></span></div>';
+  }
+  return '<button class="card" aria-pressed="' + (S.gran === g) + '" data-gran="' + g + '">' +
+    '<div class="k">' + names[g] + '</div><div class="lbl">' + label(g, r) + '</div>' +
+    '<div class="big">' + pct(s.close) + '<small>close rate</small></div>' +
+    '<div class="meter" data-tip="Goal ' + pct(D.goals.close) + ' (accepted + refunded)"><i style="width:' + Math.min(100, (s.close || 0) * 100) + '%"></i><b style="left:' + D.goals.close * 100 + '%"></b></div>' +
+    '<div class="row2"><span>' + s.won + ' closed of ' + s.n + ' ROFs</span>' + goalFlag(s.close, D.goals.close, false, s.n) + '</div>' +
+    '<div class="row2"><span>Buyer\u2019s remorse ' + (s.remorse == null ? '\u2013' : (s.remorse * 100).toFixed(1) + '%') + '</span>' + goalFlag(s.remorse, D.goals.remorse, true, s.won) + '</div>' +
+    vol + (delta ? '<div class="row2"><span>' + delta + '</span></div>' : '') + '</button>';
+}
+function flags(r, s, board) {
+  var out = [], who = S.aa < 0 ? 'The team' : D.aas[S.aa];
+  if (s.n >= MIN_N && s.close < D.goals.close)
+    out.push(['bad', who + ' closed ' + pct(s.close) + ', under the ' + pct(D.goals.close) + ' goal', s.won + ' closed of ' + s.n + ' ROFs']);
+  if (s.won >= MIN_N && s.remorse > D.goals.remorse)
+    out.push(['bad', 'Buyer\u2019s remorse is ' + (s.remorse * 100).toFixed(1) + '%, over the ' + pct(D.goals.remorse) + ' limit', s.c[iR] + ' refunded of ' + s.won + ' accepted']);
+  if (S.aa < 0) {
+    var wd = workdays(r[0], r[1]);
+    if (wd && s.n / wd < D.goals.dayLo && r[0] <= TODAY)
+      out.push(['bad', 'Volume is ' + (s.n / wd).toFixed(1) + ' ROFs per working day, under ' + D.goals.dayLo, s.n + ' ROFs over ' + wd + ' working day' + (wd > 1 ? 's' : '')]);
+    if (MANAGER) {
+      var low = board.filter(function (o) { return o.n >= MIN_N && o.close < D.goals.close; });
+      if (low.length) out.push(['bad', low.length + ' AA' + (low.length > 1 ? 's are' : ' is') + ' under the ' + pct(D.goals.close) + ' personal minimum',
+        low.reverse().map(function (o) { return o.name + ' ' + pct(o.close) + ' (' + o.won + ' of ' + o.n + ')'; }).join(' \u00b7 ')]);
+    }
+  }
+  var old = {}, oldN = 0;
+  D.rows.forEach(function (x) {
+    if (x[2] !== iP || x[0] > TODAY - PENDING_DAYS || (S.aa >= 0 && x[1] !== S.aa)) return;
+    old[x[1]] = (old[x[1]] || 0) + x[3]; oldN += x[3];
+  });
+  if (oldN) out.push(['bad', oldN + ' pending ROF' + (oldN > 1 ? 's are' : ' is') + ' more than ' + PENDING_DAYS + ' days old',
+    S.aa < 0 && MANAGER ? Object.keys(old).sort(function (a, b) { return old[b] - old[a]; }).map(function (k) { return D.aas[k] + ' ' + old[k]; }).join(' \u00b7 ') : 'Still marked Pending on the sheet']);
+  if (!out.length) out.push(['good', s.n ? 'Everything is on goal for ' + label(S.gran, r) : 'Nothing logged for ' + label(S.gran, r) + ' yet', '']);
+  return '<ul class="flags">' + out.map(function (f) {
+    return '<li class="' + f[0] + '"><span class="ic">' + (f[0] === 'bad' ? '!' : '\u2713') + '</span><span>' + esc(f[1]) + (f[2] ? '<small>' + esc(f[2]) + '</small>' : '') + '</span></li>';
+  }).join('') + '</ul>';
+}
+function render() {
+  var r = range(S.gran, S.anchor), s = sum(r, S.aa), board = byAA(r), who = S.aa < 0 ? 'the department' : D.aas[S.aa];
+  var bk = buckets(S.gran, S.anchor);
+  bk.forEach(function (b) { b.s = sum(b.r, S.aa); });
+  var sel = function (b) { return S.gran === 'day' ? b.r[0] === S.anchor : S.gran === 'year' ? TODAY >= b.r[0] && TODAY <= b.r[1] : false; };
+  var unit = S.gran === 'year' ? 'month' : S.gran === 'month' ? 'week' : 'day';
+  var h = '';
+  if (!D.rows.length) h += '<div class="empty"><b>No ROFs logged for ' + D.year + ' yet.</b> This page fills in by itself as the AAs log outcomes on the sheet.</div>';
+  h += '<div class="cards">' + ['day', 'week', 'month', 'year'].map(card).join('') + '</div>';
+
+  var mix = SEG.map(function (g) { var k = D.outcomes.indexOf(g[0]); return { name: g[0], v: g[1], n: k < 0 ? 0 : s.c[k] }; });
+  var left = '<div class="panel"><h2>' + esc(label(S.gran, r)) + ', ' + unit + ' by ' + unit + '</h2><p class="sub">' + esc(S.aa < 0 ? 'Whole department' : who) + '</p>' +
+    '<div class="ct">ROFs</div>' + columns(bk, sel) + '<div class="ct">Close rate (accepted + refunded)</div>' + line(bk, sel) + '</div>' +
+    '<div class="panel"><h2>Outcomes</h2><p class="sub">' + s.n + ' ROFs \u00b7 ' + esc(label(S.gran, r)) + '</p>' +
+    (s.n ? '<div class="mix">' + mix.filter(function (m) { return m.n; }).map(function (m) {
+      return '<i style="flex:' + m.n + ' 0 0;background:var(' + m.v + ')" data-tip="' + esc(m.name + '\n' + m.n + ' \u00b7 ' + pct(m.n / s.n)) + '"></i>'; }).join('') + '</div>' : '') +
+    '<div class="legend">' + mix.map(function (m) {
+      return '<i style="background:var(' + m.v + ')"></i><span>' + esc(m.name) + '</span><span class="n">' + m.n + '</span><span class="p">' + (s.n ? pct(m.n / s.n) : '') + '</span>'; }).join('') + '</div></div>';
+
+  var rank = board.map(function (o) { return o.i; }).indexOf(S.aa);
+  var lb = '<div class="panel"><h2>Leaderboard</h2><p class="sub">' + esc(label(S.gran, r)) + ' \u00b7 close rate' +
+    (rank >= 0 ? ' \u00b7 ' + esc(who) + ' is #' + (rank + 1) + ' of ' + board.length : '') + '</p>';
+  lb += board.length ? '<div class="lb">' + board.map(function (o) {
+    return '<div class="row' + (o.i === S.aa ? ' me' : '') + '" data-aa="' + o.i + '" data-tip="' + esc(o.name + '\n' + o.won + ' closed of ' + o.n + ' ROFs') + '">' +
+      '<span class="nm">' + esc(o.name) + '</span><span class="bar"><i style="width:' + o.close * 100 + '%"></i><b style="left:' + D.goals.close * 100 + '%"></b></span>' +
+      '<span class="val">' + pct(o.close) + ' <small>' + o.won + ' of ' + o.n + '</small></span></div>'; }).join('') +
+    '</div><div class="goalkey">The thin line is the ' + pct(D.goals.close) + ' goal. Click a name to see only her numbers.</div>'
+    : '<p class="sub">Nobody has logged a ROF in this period.</p>';
+  lb += '</div>';
+  var fl = '<div class="panel"><h2>Needs attention</h2><p class="sub">' + esc(label(S.gran, r)) + ' \u00b7 ' + esc(S.aa < 0 ? 'department' : who) + '</p>' + flags(r, s, board) + '</div>';
+
+  h += '<div class="grid"><div class="stack">' + left + '</div><div class="stack">' + fl + lb + '</div></div>';
+  document.getElementById('app').innerHTML = h;
+  document.getElementById('when').textContent = label(S.gran, r);
+  document.getElementById('prev').disabled = S.gran === 'year' || step(S.gran, S.anchor, -1) < 0 || step(S.gran, S.anchor, -1) === S.anchor;
+  document.getElementById('next').disabled = S.gran === 'year' || step(S.gran, S.anchor, 1) > END || step(S.gran, S.anchor, 1) === S.anchor;
+  document.getElementById('who').value = S.aa;
+}
+function clampToday() { return Math.max(0, Math.min(END, TODAY)); }
+function start(data) {
+  D = data;
+  iA = D.outcomes.indexOf('Accepted'); iR = D.outcomes.indexOf('Refunded'); iP = D.outcomes.indexOf('Pending');
+  END = ix(11, 31);
+  var t = D.today.split('-'); TODAY = Math.round((Date.UTC(+t[0], +t[1] - 1, +t[2]) - Date.UTC(D.year, 0, 1)) / DAY);
+  S.anchor = clampToday();
+  var order = D.aas.map(function (n, i) { return [n, i]; }).sort(function (a, b) { return a[0].localeCompare(b[0]); });
+  document.getElementById('who').innerHTML = '<option value="-1">Whole department</option>' +
+    order.map(function (o) { return '<option value="' + o[1] + '">' + esc(o[0]) + '</option>'; }).join('');
+  try { var saved = D.aas.indexOf(localStorage.getItem('rof-aa')); if (saved >= 0) S.aa = saved; } catch (e) {}
+  document.getElementById('foot').textContent = 'Live from the ' + D.year + ' ROF sheet. Counts only, no patient names. Close rate = accepted + refunded \u00f7 all ROFs with an outcome.' +
+    (D.skipped ? ' ' + D.skipped + ' row' + (D.skipped > 1 ? 's' : '') + ' left out (no AA or outcome).' : '') +
+    (D.undated ? ' ' + D.undated + ' row' + (D.undated > 1 ? 's have' : ' has') + ' no usable date and count' + (D.undated > 1 ? '' : 's') + ' on the 1st of the month.' : '');
+  render();
+}
+function setAA(i) { S.aa = i; try { localStorage.setItem('rof-aa', i < 0 ? '' : D.aas[i]); } catch (e) {} render(); }
+document.getElementById('who').onchange = function () { setAA(+this.value); };
+document.getElementById('prev').onclick = function () { S.anchor = step(S.gran, S.anchor, -1); render(); };
+document.getElementById('next').onclick = function () { S.anchor = step(S.gran, S.anchor, 1); render(); };
+document.getElementById('now').onclick = function () { S.anchor = clampToday(); render(); };
+document.getElementById('app').onclick = function (e) {
+  var c = e.target.closest('[data-gran]'), a = e.target.closest('[data-aa]');
+  if (c) { S.gran = c.getAttribute('data-gran'); render(); }
+  else if (a) { var i = +a.getAttribute('data-aa'); setAA(i === S.aa ? -1 : i); }
+};
+var tip = document.getElementById('tip');
+document.addEventListener('mousemove', function (e) {
+  var t = e.target.closest && e.target.closest('[data-tip]');
+  if (!t) { tip.style.display = 'none'; return; }
+  tip.textContent = t.getAttribute('data-tip'); tip.style.display = 'block';
+  var x = e.clientX + 14, y = e.clientY + 14;
+  if (x + tip.offsetWidth > innerWidth - 8) x = e.clientX - tip.offsetWidth - 10;
+  if (y + tip.offsetHeight > innerHeight - 8) y = e.clientY - tip.offsetHeight - 10;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+});
+if (window.google && google.script) {
+  google.script.run.withSuccessHandler(start).withFailureHandler(function (err) {
+    document.getElementById('app').innerHTML = '<div class="empty"><b>Could not read the sheet.</b> ' + esc(err.message || err) + '</div>';
+  }).getDashboardData();
+} else if (window.API) gate();
+else if (window.MOCK) start(window.MOCK);
+
+/* ---- website only: ask for the access code, then load the counts from the sheet ---- */
+function gate(msg) {
+  var saved = null; try { saved = localStorage.getItem('rof-code'); } catch (e) {}
+  if (saved && !msg) return load(saved);
+  document.querySelector('header').style.visibility = 'hidden';
+  document.getElementById('app').innerHTML = '<form class="panel gate" id="gate"><h2>Team access code</h2>' +
+    '<p class="sub">Ask Hollen for the code. You only enter it once on this device.</p>' +
+    '<input id="code" type="password" autocomplete="off" aria-label="Access code" autofocus>' +
+    '<button type="submit">Open the dashboard</button><p class="err" role="alert">' + esc(msg || '') + '</p></form>';
+  document.getElementById('gate').onsubmit = function (e) { e.preventDefault(); load(document.getElementById('code').value.trim()); };
+}
+function load(code) {
+  document.getElementById('app').innerHTML = '<p class="sub">Loading the numbers from the ROF sheet&hellip;</p>';
+  fetch(window.API, { method: 'POST', body: JSON.stringify({ key: code }) })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d.error) { try { localStorage.removeItem('rof-code'); } catch (e) {} return gate('That code did not work.'); }
+      try { localStorage.setItem('rof-code', code); } catch (e) {}
+      MANAGER = !!d.manager;
+      document.querySelector('header').style.visibility = '';
+      start(d);
+      var f = document.getElementById('foot'), b = document.createElement('button');
+      b.id = 'out'; b.textContent = 'Sign out'; f.appendChild(b);
+      b.onclick = function () { try { localStorage.removeItem('rof-code'); } catch (e) {} location.reload(); };
+    })
+    .catch(function () { gate('Could not reach the sheet. Check your connection and try again.'); });
+}
+</script>
+</body>
+</html>
